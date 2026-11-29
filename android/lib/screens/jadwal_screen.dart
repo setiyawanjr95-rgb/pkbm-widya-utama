@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../core/format.dart';
@@ -400,6 +401,7 @@ class _LeaveSheetState extends State<_LeaveSheet> {
 
   Future<void> _pick() async {
     final res = await FilePicker.platform.pickFiles(
+      withData: kIsWeb, // di web file dibaca langsung, tidak ada path
       type: FileType.custom,
       allowedExtensions: ['jpg', 'jpeg', 'png', 'pdf'],
     );
@@ -414,7 +416,7 @@ class _LeaveSheetState extends State<_LeaveSheet> {
     setState(() => _sending = true);
     try {
       await AppConfig.repository.attend(widget.schedule.id, _status,
-          note: _note.text, proofPath: _proof?.path);
+          note: _note.text, proof: _proof);
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) {

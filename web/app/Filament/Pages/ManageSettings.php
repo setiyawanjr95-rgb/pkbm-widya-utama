@@ -65,6 +65,7 @@ class ManageSettings extends Page
                         Textarea::make('hero_subtitle')->label('Kalimat di bawah judul')->rows(2)->columnSpanFull(),
                         $image('hero_image', 'Foto utama (potret, misal foto kegiatan belajar)'),
                         TextInput::make('apk_url')->label('Link unduh aplikasi Android')->url(),
+                        TextInput::make('webapp_url')->label('Link aplikasi versi web (iPhone & laptop)')->url(),
                         Repeater::make('stats')->label('Angka statistik')->columnSpanFull()->grid(2)
                             ->schema([TextInput::make('value')->label('Angka')->required(), TextInput::make('label')->label('Keterangan')->required()])
                             ->columns(2)->maxItems(4)->addActionLabel('Tambah angka'),

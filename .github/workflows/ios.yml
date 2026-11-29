@@ -1,13 +1,12 @@
 # Build app iPhone (iOS) di runner macOS GitHub, karena build iOS wajib pakai Xcode.
 # Hasilnya build tanpa tanda tangan (--no-codesign): buat ngecek kode bisa di-compile untuk iOS.
 # Untuk dipasang di iPhone (TestFlight/App Store) butuh akun Apple Developer + sertifikat.
+# Sekarang iPhone pakai versi web (/app/), jadi workflow ini hanya dijalankan manual
+# (tab Actions > iOS build > Run workflow) supaya tidak menghabiskan kuota menit macOS.
 name: iOS build
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['android/**', '.github/workflows/ios.yml']
 
 jobs:
   build:

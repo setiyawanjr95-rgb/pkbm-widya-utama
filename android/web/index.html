@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="id" translate="no">
+<head>
+  <!-- Diganti otomatis oleh `flutter build web --base-href /app/` -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Aplikasi belajar online warga belajar PKBM Widya Utama.">
+  <meta name="theme-color" content="#0194F3">
+  <meta name="google" content="notranslate">
+
+  <!-- iPhone: bisa dipasang lewat Safari > Bagikan > Tambahkan ke Layar Utama -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="PKBM">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
+  <link rel="icon" type="image/png" href="favicon.png"/>
+  <title>PKBM Widya Utama</title>
+  <link rel="manifest" href="manifest.json">
+
+  <style>
+    html, body { margin: 0; height: 100%; background: #0194F3; }
+    #memuat { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 14px; color: #fff; font: 600 16px system-ui, -apple-system, sans-serif; }
+    #memuat img { width: 96px; height: 96px; border-radius: 22px; }
+    #pasang { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
+      background: #fff; color: #03121A; border-radius: 14px; padding: 14px 44px 14px 16px; z-index: 10;
+      font: 14px/1.45 system-ui, -apple-system, sans-serif; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+    #pasang b { color: #0770CD; }
+    #pasang button { position: absolute; top: 8px; right: 8px; border: 0; background: none;
+      font-size: 22px; line-height: 1; color: #687176; padding: 6px; }
+  </style>
+</head>
+<body>
+  <div id="memuat"><img src="icons/Icon-192.png" alt="">Memuat PKBM Widya Utama…</div>
+
+  <!-- Petunjuk pasang di iPhone, hanya tampil di Safari iOS yang belum dipasang -->
+  <div id="pasang" hidden>
+    Pasang di iPhone: ketuk <b>Bagikan</b> (kotak dengan panah ke atas), lalu pilih
+    <b>Tambahkan ke Layar Utama</b>.
+    <button type="button" aria-label="Tutup">×</button>
+  </div>
+  <script>
+    (function () {
+      var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      var installed = window.navigator.standalone === true ||
+        window.matchMedia('(display-mode: standalone)').matches;
+      var closed = false;
+      try { closed = localStorage.getItem('pasang-ditutup') === '1'; } catch (e) {}
+      if (ios && !installed && !closed) {
+        var el = document.getElementById('pasang');
+        el.hidden = false;
+        el.querySelector('button').onclick = function () {
+          el.hidden = true;
+          try { localStorage.setItem('pasang-ditutup', '1'); } catch (e) {}
+        };
+      }
+      window.addEventListener('flutter-first-frame', function () {
+        var m = document.getElementById('memuat');
+        if (m) m.remove();
+      });
+    })();
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

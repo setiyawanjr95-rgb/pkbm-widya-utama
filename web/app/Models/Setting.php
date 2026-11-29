@@ -16,6 +16,9 @@ class Setting extends Model
 
     protected $keyType = 'string';
 
+    /** Naikkan versinya tiap DEFAULTS ditambah, supaya cache lama di server tidak dipakai. */
+    private const CACHE_KEY = 'site_settings_v2';
+
     public const DEFAULTS = [
         'site_name' => 'PKBM Widya Utama',
         'tagline' => 'Belajar Tanpa Batas, Raih Masa Depan',
@@ -45,6 +48,7 @@ class Setting extends Model
         'instagram' => '',
         'youtube' => '',
         'apk_url' => 'https://apk-pkbm.netwarga.my.id/pkbm-widya-utama.apk',
+        'webapp_url' => 'https://apk-pkbm.netwarga.my.id/app/', // versi web (iPhone & laptop)
         'registration_open' => true,
         'registration_info' => 'Syarat umum: fotokopi KTP/KK, ijazah terakhir (jika ada), dan pas foto 3x4 sebanyak 2 lembar.',
         'stats' => [
@@ -68,7 +72,7 @@ class Setting extends Model
 
     public static function allValues(): array
     {
-        return Cache::rememberForever('site_settings', fn () => array_merge(
+        return Cache::rememberForever(self::CACHE_KEY, fn () => array_merge(
             self::DEFAULTS,
             self::query()->get()->mapWithKeys(fn (Setting $s) => [$s->key => $s->value])->all(),
         ));
@@ -84,6 +88,6 @@ class Setting extends Model
         foreach ($values as $key => $value) {
             self::updateOrCreate(['key' => $key], ['value' => $value]);
         }
-        Cache::forget('site_settings');
+        Cache::forget(self::CACHE_KEY);
     }
 }

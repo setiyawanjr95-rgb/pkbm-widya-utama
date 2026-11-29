@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../core/format.dart';
@@ -79,6 +80,7 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
 
   Future<void> _pick() async {
     final res = await FilePicker.platform.pickFiles(
+      withData: kIsWeb, // di web file dibaca langsung, tidak ada path
       type: FileType.custom,
       allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'zip'],
     );
@@ -92,7 +94,7 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
     }
     setState(() => _sending = true);
     try {
-      await AppConfig.repository.submitAssignment(widget.assignment.id, _file!.path ?? '');
+      await AppConfig.repository.submitAssignment(widget.assignment.id, _file!);
       setState(() => _status = TaskStatus.dikumpulkan);
       if (mounted) showSnack(context, 'Tugas berhasil dikirim');
     } catch (e) {

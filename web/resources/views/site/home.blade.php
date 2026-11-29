@@ -155,8 +155,16 @@
                             <p class="mt-1 max-w-xl text-sm text-brand-50">Materi, kuis, tugas, nilai, dan jadwal ada di aplikasi {{ $site['site_name'] }}.</p>
                         </div>
                     </div>
-                    <a href="{{ $site['apk_url'] }}" class="btn shrink-0 bg-white text-brand-600 hover:bg-brand-50"><x-heroicon-o-arrow-down-tray class="size-5" /> Unduh Aplikasi</a>
+                    <div class="flex shrink-0 flex-col gap-2 sm:flex-row">
+                        <a href="{{ $site['apk_url'] }}" class="btn bg-white text-brand-600 hover:bg-brand-50"><x-heroicon-o-arrow-down-tray class="size-5" /> Unduh untuk Android</a>
+                        @if ($site['webapp_url'] ?? null)
+                            <a href="{{ $site['webapp_url'] }}" class="btn border text-white hover:bg-white/10"><x-heroicon-o-globe-alt class="size-5" /> Buka di iPhone / Browser</a>
+                        @endif
+                    </div>
                 </div>
+                @if ($site['webapp_url'] ?? null)
+                    <p class="relative mt-4 text-xs text-brand-50">Pengguna iPhone: buka lewat Safari, ketuk Bagikan, lalu pilih <b>Tambahkan ke Layar Utama</b>.</p>
+                @endif
             </div>
         </section>
     @endif

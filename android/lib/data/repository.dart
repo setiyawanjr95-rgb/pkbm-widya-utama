@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:http/http.dart' as http;
@@ -23,12 +24,12 @@ abstract class Repository {
   Future<List<Grade>> grades();
   Future<List<Schedule>> schedules();
 
-  /// Absen: status hadir/izin/sakit; izin/sakit wajib [note], [proofPath] foto/PDF surat opsional.
-  Future<Schedule> attend(int scheduleId, String status, {String? note, String? proofPath});
+  /// Absen: status hadir/izin/sakit; izin/sakit wajib [note], [proof] foto/PDF surat opsional.
+  Future<Schedule> attend(int scheduleId, String status, {String? note, PlatformFile? proof});
   Future<List<Announcement>> announcements();
   Future<List<AppNotification>> notifications();
   Future<void> markNotificationsRead();
-  Future<void> submitAssignment(int assignmentId, String filePath);
+  Future<void> submitAssignment(int assignmentId, PlatformFile file);
 }
 
 class AppConfig {
@@ -89,7 +90,7 @@ class MockRepository implements Repository {
   @override
   Future<List<Schedule>> schedules() => _delay(MockData.schedules);
   @override
-  Future<Schedule> attend(int scheduleId, String status, {String? note, String? proofPath}) {
+  Future<Schedule> attend(int scheduleId, String status, {String? note, PlatformFile? proof}) {
     final s = MockData.schedules.firstWhere((e) => e.id == scheduleId);
     return _delay(Schedule(
         id: s.id, date: s.date, courseName: s.courseName, time: s.time, tutor: s.tutor,
@@ -103,7 +104,7 @@ class MockRepository implements Repository {
   @override
   Future<void> markNotificationsRead() => _delay(null);
   @override
-  Future<void> submitAssignment(int assignmentId, String filePath) =>
+  Future<void> submitAssignment(int assignmentId, PlatformFile file) =>
       Future.delayed(const Duration(seconds: 1));
 }
 
@@ -162,6 +163,12 @@ class ApiRepository implements Repository {
   Future<dynamic> _post(String path, [Map<String, String>? body]) async =>
       (await _send((h) => http.post(Uri.parse('$baseUrl$path'), headers: h, body: body),
           'Gagal mengirim data'))['data'];
+
+  /// Di web file tidak punya path, jadi kirim isinya (bytes); di HP kirim dari path.
+  static Future<http.MultipartFile> _multipart(String field, PlatformFile f) async =>
+      f.bytes != null
+          ? http.MultipartFile.fromBytes(field, f.bytes!, filename: f.name)
+          : await http.MultipartFile.fromPath(field, f.path!, filename: f.name);
 
   Future<List<T>> _list<T>(String path, T Function(Map<String, dynamic>) fromJson) async =>
       (await _get(path) as List).map((e) => fromJson(e as Map<String, dynamic>)).toList();
@@ -227,12 +234,12 @@ class ApiRepository implements Repository {
   Future<List<Schedule>> schedules() => _list('/schedules', Schedule.fromJson);
 
   @override
-  Future<Schedule> attend(int scheduleId, String status, {String? note, String? proofPath}) async {
+  Future<Schedule> attend(int scheduleId, String status, {String? note, PlatformFile? proof}) async {
     final req = http.MultipartRequest('POST', Uri.parse('$baseUrl/schedules/$scheduleId/attendance'))
       ..headers.addAll(await _headers())
       ..fields['status'] = status;
     if (note != null && note.trim().isNotEmpty) req.fields['note'] = note.trim();
-    if (proofPath != null) req.files.add(await http.MultipartFile.fromPath('proof', proofPath));
+    if (proof != null) req.files.add(await _multipart('proof', proof));
     final http.Response res;
     try {
       res = await http.Response.fromStream(await req.send().timeout(const Duration(minutes: 2)));
@@ -252,11 +259,11 @@ class ApiRepository implements Repository {
   Future<void> markNotificationsRead() => _post('/notifications/read');
 
   @override
-  Future<void> submitAssignment(int assignmentId, String filePath) async {
+  Future<void> submitAssignment(int assignmentId, PlatformFile file) async {
     final req = http.MultipartRequest(
         'POST', Uri.parse('$baseUrl/assignments/$assignmentId/submit'))
       ..headers.addAll(await _headers())
-      ..files.add(await http.MultipartFile.fromPath('file', filePath));
+      ..files.add(await _multipart('file', file));
     final http.Response res;
     try {
       res = await http.Response.fromStream(await req.send().timeout(const Duration(minutes: 3)));
