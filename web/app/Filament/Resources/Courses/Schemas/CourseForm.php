@@ -5,8 +5,8 @@ namespace App\Filament\Resources\Courses\Schemas;
 use App\Models\Course;
 use App\Models\Student;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
@@ -24,7 +24,12 @@ class CourseForm
                     ->columns(2)
                     ->schema([
                         TextInput::make('name')->label('Nama mapel')->required()->maxLength(255),
-                        TextInput::make('tutor')->label('Tutor')->maxLength(255),
+                        Select::make('tutor_id')->label('Akun tutor')
+                            ->relationship('tutorUser', 'name', fn ($query) => $query->where('role', 'tutor'))
+                            ->searchable()->preload()
+                            ->helperText('Tutor ini bisa kelola materi, tugas, nilai & absen mapel ini lewat app.'),
+                        TextInput::make('tutor')->label('Nama tutor di app')->maxLength(255)
+                            ->placeholder('Kosongkan = nama akun tutor'),
                         Select::make('paket')->options(Student::PAKET)->required()->live()
                             ->afterStateUpdated(fn (Set $set) => $set('kelas', null)),
                         Select::make('kelas')->required()

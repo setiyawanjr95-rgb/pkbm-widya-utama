@@ -8,11 +8,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/models.dart';
 import 'mock_data.dart';
+import 'tutor_api.dart';
 
 /// Kontrak data aplikasi. [ApiRepository] dipakai untuk server Laravel,
 /// [MockRepository] untuk uji tampilan tanpa server (ubah [AppConfig.useMock]).
 abstract class Repository {
-  Future<Student> login(String username, String password);
+  /// Login lalu simpan token; mengembalikan peran akun: student, tutor, atau admin.
+  Future<String> login(String username, String password);
+  Future<void> changePassword(String current, String password, String confirmation);
   Future<void> logout();
   Future<Student> currentStudent();
   Future<List<Course>> courses();
@@ -47,8 +50,17 @@ class AppConfig {
   /// Dipanggil saat token ditolak (401), diisi di main.dart untuk kembali ke layar login.
   static VoidCallback? onSessionExpired;
 
-  static final Repository repository =
-      useMock ? MockRepository() : ApiRepository(baseUrl);
+  /// Satu client HTTP dipakai bareng mode siswa & tutor supaya tokennya selalu sama.
+  static final ApiRepository api = ApiRepository(baseUrl);
+
+  static final Repository repository = useMock ? MockRepository() : api;
+
+  /// Endpoint mode tutor (akun tutor/admin).
+  static final TutorApi tutor = TutorApi(api);
+
+  /// Peran yang tersimpan di perangkat. Selain 'student' berarti mode tutor.
+  static Future<bool> isTutorMode() async =>
+      ((await SharedPreferences.getInstance()).getString('role') ?? 'student') != 'student';
 }
 
 class MockRepository implements Repository {
@@ -56,12 +68,16 @@ class MockRepository implements Repository {
       Future.delayed(const Duration(milliseconds: 300), () => value);
 
   @override
-  Future<Student> login(String username, String password) {
+  Future<String> login(String username, String password) {
     if (username.trim().isEmpty || password.isEmpty) {
       return Future.error('Username/NISN dan password wajib diisi');
     }
-    return _delay(MockData.student);
+    return _delay('student');
   }
+
+  @override
+  Future<void> changePassword(String current, String password, String confirmation) =>
+      _delay(null);
 
   @override
   Future<void> logout() => _delay(null);
@@ -140,6 +156,7 @@ class ApiRepository implements Repository {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove('token');
       await prefs.remove('logged_in');
+      await prefs.remove('role');
       AppConfig.onSessionExpired?.call();
       throw 'Sesi habis, silakan keluar lalu login ulang';
     }
@@ -172,6 +189,32 @@ class ApiRepository implements Repository {
       (await _send((h) => http.post(Uri.parse('$baseUrl$path'), headers: h, body: body),
           'Gagal mengirim data'))['data'];
 
+  // Dipakai TutorApi (mode tutor), isinya "data" dari response.
+  Future<dynamic> get(String path) => _get(path);
+  Future<dynamic> post(String path, [Map<String, String>? body]) => _post(path, body);
+  Future<dynamic> delete(String path) async =>
+      (await _send((h) => http.delete(Uri.parse('$baseUrl$path'), headers: h),
+          'Gagal menghapus data'))['data'];
+
+  /// POST multipart (form + file). [files]: nama field -> file dari FilePicker.
+  Future<dynamic> upload(String path, Map<String, String> fields,
+      {Map<String, PlatformFile> files = const {}, String fallback = 'Gagal mengirim data'}) async {
+    final req = http.MultipartRequest('POST', Uri.parse('$baseUrl$path'))
+      ..headers.addAll(await _headers())
+      ..fields.addAll(fields);
+    for (final e in files.entries) {
+      req.files.add(await _multipart(e.key, e.value));
+    }
+    final http.Response res;
+    try {
+      res = await http.Response.fromStream(await req.send().timeout(const Duration(minutes: 5)));
+    } on Exception {
+      throw 'Tidak bisa terhubung ke server, periksa koneksi internet';
+    }
+    if (res.statusCode >= 400) await _fail(res, fallback);
+    return jsonDecode(res.body)['data'];
+  }
+
   /// Di web file tidak punya path, jadi kirim isinya (bytes); di HP kirim dari path.
   static Future<http.MultipartFile> _multipart(String field, PlatformFile f) async =>
       f.bytes != null
@@ -182,7 +225,7 @@ class ApiRepository implements Repository {
       (await _get(path) as List).map((e) => fromJson(e as Map<String, dynamic>)).toList();
 
   @override
-  Future<Student> login(String username, String password) async {
+  Future<String> login(String username, String password) async {
     if (username.trim().isEmpty || password.isEmpty) {
       throw 'Username/NISN dan password wajib diisi';
     }
@@ -192,10 +235,17 @@ class ApiRepository implements Repository {
       'Login gagal, periksa NISN dan password',
     );
     _token = body['token'];
+    final role = '${body['user']['role'] ?? 'student'}';
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('token', _token!);
-    return Student.fromJson(body['user']);
+    await prefs.setString('role', role);
+    return role;
   }
+
+  @override
+  Future<void> changePassword(String current, String password, String confirmation) => _post(
+      '/password',
+      {'current_password': current, 'password': password, 'password_confirmation': confirmation});
 
   @override
   Future<void> logout() async {
@@ -205,7 +255,9 @@ class ApiRepository implements Repository {
       // token mungkin sudah tidak berlaku, tetap hapus di perangkat
     }
     _token = null;
-    await (await SharedPreferences.getInstance()).remove('token');
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('token');
+    await prefs.remove('role');
   }
 
   @override

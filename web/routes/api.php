@@ -2,9 +2,14 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\StudentController;
+use App\Http\Controllers\Api\TutorController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+
+// File kiriman tugas untuk dibuka tutor di browser HP: link bertanda tangan dari daftar kiriman.
+Route::get('/tutor/submissions/{submission}/file', [TutorController::class, 'submissionFile'])
+    ->middleware('signed:relative')->name('api.submission.file');
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
@@ -27,5 +32,28 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/announcements', 'announcements');
         Route::get('/notifications', 'notifications');
         Route::post('/notifications/read', 'readNotifications');
+    });
+
+    // Mode tutor (akun tutor/admin)
+    Route::prefix('tutor')->controller(TutorController::class)->group(function () {
+        Route::get('/me', 'me');
+        Route::get('/courses', 'courses');
+        Route::get('/courses/{course}/students', 'students');
+        Route::get('/courses/{course}/materials', 'materials');
+        Route::post('/courses/{course}/materials', 'storeMaterial');
+        Route::post('/materials/{material}', 'updateMaterial');
+        Route::delete('/materials/{material}', 'destroyMaterial');
+        Route::get('/courses/{course}/assignments', 'assignments');
+        Route::post('/courses/{course}/assignments', 'storeAssignment');
+        Route::post('/assignments/{assignment}', 'updateAssignment');
+        Route::delete('/assignments/{assignment}', 'destroyAssignment');
+        Route::get('/assignments/{assignment}/submissions', 'submissions');
+        Route::post('/submissions/{submission}/grade', 'grade');
+        Route::get('/schedules', 'schedules');
+        Route::get('/schedules/{schedule}/attendance', 'attendance');
+        Route::post('/schedules/{schedule}/attendance', 'saveAttendance');
+        Route::get('/announcements', 'announcements');
+        Route::post('/announcements', 'storeAnnouncement');
+        Route::delete('/announcements/{announcement}', 'destroyAnnouncement');
     });
 });

@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use App\Models\Announcement;
 use App\Models\Assignment;
 use App\Models\Course;
-use App\Models\LearningMaterial;
 use App\Models\Schedule;
 use App\Models\Student;
 use App\Models\User;
@@ -48,6 +47,13 @@ class DatabaseSeeder extends Seeder
             'name' => $c[0], 'paket' => 'Paket C', 'kelas' => 'Kelas 12', 'icon' => $c[1], 'color' => $c[2], 'tutor' => $c[3],
         ]));
         [$mtk, $bindo, $bing, $ipa] = $courses->all();
+
+        // Tutor contoh untuk mode tutor di app, pengampu Matematika & IPA
+        $tutor = User::updateOrCreate(['username' => 'andi'], [
+            'name' => 'Bpk. Andi Saputra', 'email' => 'andi@pkbm.local', 'role' => 'tutor', 'password' => 'tutor123',
+        ]);
+        $mtk->update(['tutor_id' => $tutor->id]);
+        $ipa->update(['tutor_id' => $tutor->id]);
 
         $mtk->materials()->createMany([
             ['title' => 'Bab 1 – Persamaan Linear', 'type' => 'pdf', 'description' => 'Konsep dasar persamaan linear satu variabel.', 'sort' => 1],

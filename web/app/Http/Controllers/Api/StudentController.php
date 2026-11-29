@@ -22,6 +22,7 @@ class StudentController extends Controller
     {
         return [
             'id' => $s->id,
+            'role' => 'student',
             'name' => $s->user->name,
             'username' => $s->user->username,
             'nisn' => $s->nisn,

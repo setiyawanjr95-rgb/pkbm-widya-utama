@@ -8,31 +8,32 @@ import '../widgets/common.dart';
 import 'login_screen.dart';
 import 'nilai_screen.dart';
 
+/// Konfirmasi keluar, hapus sesi, lalu kembali ke layar login (dipakai mode siswa & tutor).
+Future<void> confirmLogout(BuildContext context) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: const Text('Keluar'),
+      content: const Text('Yakin ingin keluar dari aplikasi?'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Batal')),
+        TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Keluar')),
+      ],
+    ),
+  );
+  if (ok != true || !context.mounted) return;
+  await AppConfig.repository.logout();
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.remove('logged_in');
+  if (!context.mounted) return;
+  Navigator.of(context).pushAndRemoveUntil(
+    MaterialPageRoute(builder: (_) => const LoginScreen()),
+    (_) => false,
+  );
+}
+
 class ProfilScreen extends StatelessWidget {
   const ProfilScreen({super.key});
-
-  Future<void> _logout(BuildContext context) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('Keluar'),
-        content: const Text('Yakin ingin keluar dari aplikasi?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Batal')),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Keluar')),
-        ],
-      ),
-    );
-    if (ok != true || !context.mounted) return;
-    await AppConfig.repository.logout();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('logged_in');
-    if (!context.mounted) return;
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
-      (_) => false,
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -107,7 +108,7 @@ class ProfilScreen extends StatelessWidget {
                   foregroundColor: AppColors.danger,
                   side: const BorderSide(color: AppColors.danger, width: 1.4),
                 ),
-                onPressed: () => _logout(context),
+                onPressed: () => confirmLogout(context),
                 icon: const Icon(Icons.logout_rounded),
                 label: const Text('Keluar'),
               ),
@@ -178,8 +179,37 @@ class DataPribadiScreen extends StatelessWidget {
   }
 }
 
-class UbahPasswordScreen extends StatelessWidget {
+class UbahPasswordScreen extends StatefulWidget {
   const UbahPasswordScreen({super.key});
+
+  @override
+  State<UbahPasswordScreen> createState() => _UbahPasswordScreenState();
+}
+
+class _UbahPasswordScreenState extends State<UbahPasswordScreen> {
+  final _current = TextEditingController();
+  final _new = TextEditingController();
+  final _confirm = TextEditingController();
+  bool _saving = false;
+
+  Future<void> _save() async {
+    if (_current.text.isEmpty || _new.text.isEmpty) {
+      return showSnack(context, 'Isi password lama dan password baru');
+    }
+    if (_new.text.length < 6) return showSnack(context, 'Password baru minimal 6 karakter');
+    if (_new.text != _confirm.text) return showSnack(context, 'Ulangi password baru belum sama');
+    setState(() => _saving = true);
+    try {
+      await AppConfig.repository.changePassword(_current.text, _new.text, _confirm.text);
+      if (!mounted) return;
+      showSnack(context, 'Password berhasil diubah');
+      Navigator.of(context).pop();
+    } catch (e) {
+      if (mounted) showSnack(context, '$e');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -188,8 +218,13 @@ class UbahPasswordScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          for (final h in ['Password lama', 'Password baru', 'Ulangi password baru']) ...[
+          for (final (c, h) in [
+            (_current, 'Password lama'),
+            (_new, 'Password baru'),
+            (_confirm, 'Ulangi password baru'),
+          ]) ...[
             TextField(
+              controller: c,
               obscureText: true,
               decoration: InputDecoration(
                   hintText: h, prefixIcon: const Icon(Icons.lock_outline_rounded)),
@@ -198,11 +233,8 @@ class UbahPasswordScreen extends StatelessWidget {
           ],
           const SizedBox(height: 10),
           ElevatedButton(
-            onPressed: () {
-              showSnack(context, 'Password berhasil diubah');
-              Navigator.of(context).pop();
-            },
-            child: const Text('Simpan'),
+            onPressed: _saving ? null : _save,
+            child: Text(_saving ? 'Menyimpan...' : 'Simpan'),
           ),
         ],
       ),

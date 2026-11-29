@@ -11,7 +11,10 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    /** Login warga belajar pakai username atau NISN. */
+    /**
+     * Login app pakai username/email/NISN. Warga belajar aktif masuk mode siswa,
+     * akun tutor/admin masuk mode tutor. Field "role" di user menentukan tampilan app.
+     */
     public function login(Request $request)
     {
         $data = $request->validate([
@@ -27,13 +30,18 @@ class AuthController extends Controller
         if (! $user || ! Hash::check($data['password'], $user->password)) {
             throw ValidationException::withMessages(['username' => 'Username/NISN atau password salah.']);
         }
-        if (! $user->student || ! $user->student->active) {
-            throw ValidationException::withMessages(['username' => 'Akun ini bukan akun warga belajar aktif.']);
+
+        if ($user->isStaff()) {
+            $profile = TutorController::present($user);
+        } elseif ($user->student?->active) {
+            $profile = StudentController::present($user->student);
+        } else {
+            throw ValidationException::withMessages(['username' => 'Akun ini belum aktif. Hubungi admin PKBM.']);
         }
 
         return response()->json([
             'token' => $user->createToken($data['device_name'] ?? 'android')->plainTextToken,
-            'user' => StudentController::present($user->student),
+            'user' => $profile,
         ]);
     }
 

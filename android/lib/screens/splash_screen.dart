@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/theme.dart';
+import '../data/repository.dart';
 import '../widgets/common.dart';
 import 'home_shell.dart';
 import 'login_screen.dart';
+import 'tutor/tutor_shell.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -25,8 +27,12 @@ class _SplashScreenState extends State<SplashScreen> {
     await Future.delayed(const Duration(seconds: 2));
     if (!mounted) return;
     final loggedIn = prefs.getBool('logged_in') ?? false;
+    final tutor = await AppConfig.isTutorMode();
+    if (!mounted) return;
     Navigator.of(context).pushReplacement(MaterialPageRoute(
-      builder: (_) => loggedIn ? const HomeShell() : const LoginScreen(),
+      builder: (_) => !loggedIn
+          ? const LoginScreen()
+          : (tutor ? const TutorShell() : const HomeShell()),
     ));
   }
 

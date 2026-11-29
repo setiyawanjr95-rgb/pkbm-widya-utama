@@ -6,6 +6,7 @@ use App\Support\H5pPackage;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 
@@ -55,6 +56,12 @@ class LearningMaterial extends Model
     public function course(): BelongsTo
     {
         return $this->belongsTo(Course::class);
+    }
+
+    /** Warga belajar yang sudah menyelesaikan materi ini. */
+    public function completions(): BelongsToMany
+    {
+        return $this->belongsToMany(Student::class, 'material_completions')->withTimestamps();
     }
 
     public function questions(): HasMany

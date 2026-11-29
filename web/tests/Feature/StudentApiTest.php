@@ -33,9 +33,21 @@ class StudentApiTest extends TestCase
         $this->postJson('/api/login', ['username' => '1234567890', 'password' => 'salah'])->assertUnprocessable();
     }
 
-    public function test_admin_account_cannot_login_to_app(): void
+    public function test_student_login_returns_student_role(): void
     {
-        $this->postJson('/api/login', ['username' => 'admin', 'password' => 'admin12345'])->assertUnprocessable();
+        $this->postJson('/api/login', ['username' => '1234567890', 'password' => 'siswa123'])
+            ->assertJsonPath('user.role', 'student');
+    }
+
+    public function test_inactive_student_cannot_login(): void
+    {
+        Student::first()->update(['active' => false]);
+        $this->postJson('/api/login', ['username' => '1234567890', 'password' => 'siswa123'])->assertUnprocessable();
+    }
+
+    public function test_student_cannot_open_tutor_endpoints(): void
+    {
+        $this->api('GET', '/tutor/courses')->assertForbidden();
     }
 
     public function test_data_endpoints_are_wrapped_in_data(): void

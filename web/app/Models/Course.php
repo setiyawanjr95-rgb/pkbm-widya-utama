@@ -4,9 +4,10 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'paket', 'kelas', 'tutor', 'description', 'icon', 'color', 'finished'])]
+#[Fillable(['name', 'paket', 'kelas', 'tutor', 'tutor_id', 'description', 'icon', 'color', 'finished'])]
 class Course extends Model
 {
     public const ICONS = [
@@ -21,6 +22,22 @@ class Course extends Model
     protected function casts(): array
     {
         return ['finished' => 'boolean'];
+    }
+
+    protected static function booted(): void
+    {
+        // Nama tutor yang tampil di app ikut nama akun tutor kalau belum diisi manual.
+        static::saving(function (self $c) {
+            if ($c->tutor_id && (blank($c->tutor) || $c->isDirty('tutor_id') && ! $c->isDirty('tutor'))) {
+                $c->tutor = $c->tutorUser?->name;
+            }
+        });
+    }
+
+    /** Akun tutor pengampu: bisa mengelola mapel ini lewat app. */
+    public function tutorUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'tutor_id');
     }
 
     public function getLabelAttribute(): string

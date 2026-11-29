@@ -5,6 +5,7 @@ import '../core/theme.dart';
 import '../data/repository.dart';
 import '../widgets/common.dart';
 import 'home_shell.dart';
+import 'tutor/tutor_shell.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -22,13 +23,13 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _login() async {
     setState(() => _loading = true);
     try {
-      await AppConfig.repository.login(_user.text, _pass.text);
+      final role = await AppConfig.repository.login(_user.text, _pass.text);
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool('logged_in', true);
       if (!mounted) return;
-      Navigator.of(
-        context,
-      ).pushReplacement(MaterialPageRoute(builder: (_) => const HomeShell()));
+      // Akun tutor/admin masuk tampilan tutor, warga belajar ke tampilan siswa
+      Navigator.of(context).pushReplacement(MaterialPageRoute(
+          builder: (_) => role == 'student' ? const HomeShell() : const TutorShell()));
     } catch (e) {
       if (mounted) showSnack(context, '$e');
     } finally {
@@ -107,7 +108,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 4),
                     const Text(
-                      'Pakai NISN atau username dari admin PKBM',
+                      'Warga belajar pakai NISN, tutor pakai username',
                       style: TextStyle(
                         color: AppColors.textMuted,
                         fontSize: 13,
