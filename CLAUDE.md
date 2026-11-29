@@ -20,6 +20,42 @@ Akses publik lewat Cloudflare tunnel `pkbm` (connector jalan di CT 102):
 - `pkbm.netwarga.my.id` → `192.168.100.7:80`
 - `apk-pkbm.netwarga.my.id` → `192.168.100.6:8080`
 
+Versi web app (buat iPhone/laptop, PWA gratis tanpa akun Apple): `https://apk-pkbm.netwarga.my.id/app/` (dibangun di CT 101, disajikan `/usr/local/bin/pkbm-dist-server` port 8080).
+
+## Deploy ke produksi (shell Proxmox node SERVER)
+
+1. Web/API/DB: `pct exec 102 -- /usr/local/bin/update-pkbm-web` (otomatis backup DB + migrate).
+2. APK + versi web. Jalanin lewat systemd biar nggak ikut mati kalau console beku, dan URL raw pakai **SHA commit** biar nggak kena cache GitHub:
+   ```
+   pct exec 101 -- curl -fsSL https://raw.githubusercontent.com/setiyawanjr95-rgb/pkbm-widya-utama/<SHA>/deploy/update-apk.sh -o /root/update-apk.sh
+   pct exec 101 -- systemctl reset-failed pkbm-web-build
+   pct exec 101 -- systemd-run --unit=pkbm-web-build /bin/bash /root/update-apk.sh
+   pct exec 101 -- tail -n 8 /root/update-apk.log
+   ```
+   Pakai `--setenv=ONLY_WEB=1` kalau cuma mau build versi web. Log di `/root/update-apk.log` diakhiri `Selesai:` atau `GAGAL di baris ...`.
+- Jangan pakai `build-pkbm` langsung, soalnya dia nge-build kode lama di `/opt/pkbm/app` dan nggak narik dari GitHub.
+- Jangan pakai `cmd &` di dalam `pct exec ... bash -c`, karena prosesnya ikut mati pas sesi selesai.
+
+## Dev lokal (laptop Fedora, tanpa sudo)
+
+- Flutter 3.41.6 di `~/flutter` (versinya sama kayak server). Jangan upgrade ke 3.50+, soalnya versi itu butuh Gradle 9/AGP 9.
+- PHP lewat podman, image `pkbm-php:8.3` (serversideup/php:8.3-cli + intl). Mount pakai `:z`, bukan `:Z`.
+  - Server: dari `web/` jalanin `podman run -d --name pkbm-web-dev --user 0 -e SHOW_WELCOME_MESSAGE=false -p 8000:8000 -v $PWD:/app:z -w /app pkbm-php:8.3 php artisan serve --host 0.0.0.0 --port 8000`
+  - Tes: `podman run --rm --user 0 -e SHOW_WELCOME_MESSAGE=false -v $PWD:/app:z -w /app pkbm-php:8.3 php vendor/bin/phpunit --testsuite Feature`
+- App ke server lokal: `flutter run -d emulator-5554 --dart-define=API_URL=http://10.0.2.2:8000/api`. Versi web: `flutter build web --release --no-web-resources-cdn --base-href /app/`.
+- `web/CLAUDE.md` itu boilerplate Laravel Boost yang nyuruh install PHP 8.5 + laravel/boost. **Jangan diikuti.**
+
+## Status fitur (per 2026-11-30)
+
+- Udah jalan di produksi:
+  - Absen online per jadwal (hadir/izin/sakit/alpa, kolom `track_attendance`, menu Absensi + ekspor CSV di admin)
+  - Link kelas online
+  - Versi web/PWA buat iPhone
+  - Materi H5P (upload `.h5p`, pemutar `/h5p/{id}`, skor masuk Nilai)
+  - Batas upload 64 MB
+- iPhone pakai PWA (gratis). Folder `android/ios/` sama workflow `.github/workflows/ios.yml` (manual) disimpan buat nanti kalau mau masuk App Store.
+- Berikutnya: ujian berwaktu/CBT (nilai dihitung server), terus push notification FCM (nunggu project Firebase dari user). Daftar fitur LMS lain ada di artifact rencana fitur.
+
 ## Catatan kerja
 
 - Web console Proxmox suka motong paste yang panjang: kasih perintah 1 baris, atau `curl ... | bash` dari repo.
