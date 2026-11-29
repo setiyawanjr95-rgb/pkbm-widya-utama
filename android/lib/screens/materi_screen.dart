@@ -5,6 +5,7 @@ import '../core/theme.dart';
 import '../data/repository.dart';
 import '../models/models.dart';
 import '../widgets/common.dart';
+import 'h5p_screen.dart';
 import 'kuis_screen.dart';
 import 'tugas_screen.dart';
 
@@ -38,7 +39,7 @@ class _MateriScreenState extends State<MateriScreen> {
           final List<Widget> items;
           if (_tab == 0) {
             items = materials
-                .where((m) => m.type == ContentType.pdf || m.type == ContentType.video)
+                .where((m) => m.type != ContentType.quiz && m.type != ContentType.assignment)
                 .map((m) => _MaterialTile(m))
                 .toList();
           } else if (_tab == 1) {
@@ -92,6 +93,7 @@ class _MaterialTile extends StatelessWidget {
       ContentType.pdf => (Icons.description_rounded, AppColors.primary),
       ContentType.video => (Icons.play_circle_fill_rounded, AppColors.success),
       ContentType.quiz => (Icons.quiz_rounded, AppColors.purple),
+      ContentType.h5p => (Icons.touch_app_rounded, AppColors.accent),
       ContentType.assignment => (Icons.assignment_rounded, AppColors.warning),
     };
     return _Tile(
@@ -101,8 +103,11 @@ class _MaterialTile extends StatelessWidget {
       subtitle: m.meta,
       done: m.done,
       onTap: () => Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) =>
-            m.type == ContentType.quiz ? KuisScreen(material: m) : DetailMateriScreen(material: m),
+        builder: (_) => switch (m.type) {
+          ContentType.quiz => KuisScreen(material: m),
+          ContentType.h5p when m.h5pUrl != null => H5pScreen(material: m),
+          _ => DetailMateriScreen(material: m),
+        },
       )),
     );
   }
@@ -207,11 +212,21 @@ class _DetailMateriScreenState extends State<DetailMateriScreen> {
             ],
           ),
           const SizedBox(height: 18),
-          ElevatedButton.icon(
-            onPressed: () => openLink(context, material.url),
-            icon: Icon(isVideo ? Icons.play_arrow_rounded : Icons.download_rounded),
-            label: Text(isVideo ? 'Putar Video' : 'Unduh'),
-          ),
+          if (material.url != null)
+            ElevatedButton.icon(
+              onPressed: () => openLink(context, material.url),
+              icon: Icon(isVideo ? Icons.play_arrow_rounded : Icons.download_rounded),
+              label: Text(isVideo ? 'Putar Video' : 'Unduh'),
+            ),
+          if (material.h5pUrl != null) ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => H5pScreen(material: material))),
+              icon: const Icon(Icons.touch_app_rounded),
+              label: const Text('Latihan interaktif'),
+            ),
+          ],
           const SizedBox(height: 24),
           const Text('Deskripsi',
               style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),

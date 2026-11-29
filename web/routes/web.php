@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\H5pPlayerController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\SubmissionDownloadController;
 use Illuminate\Support\Facades\Route;
@@ -21,3 +22,6 @@ Route::controller(SiteController::class)->name('site.')->group(function () {
 Route::get('/admin/submissions/{submission}/download', SubmissionDownloadController::class)
     ->middleware('auth')
     ->name('submissions.download');
+
+// Pemutar materi H5P untuk app (WebView / iframe)
+Route::get('/h5p/{material}', H5pPlayerController::class)->name('h5p.player');

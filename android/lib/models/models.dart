@@ -93,7 +93,7 @@ class Course {
       );
 }
 
-enum ContentType { pdf, video, quiz, assignment }
+enum ContentType { pdf, video, quiz, h5p, assignment }
 
 class LearningMaterial {
   final int id;
@@ -107,6 +107,9 @@ class LearningMaterial {
   final String? attachmentSize;
   final String? url;
 
+  /// Halaman pemutar konten interaktif H5P, null kalau materi tidak punya H5P.
+  final String? h5pUrl;
+
   const LearningMaterial({
     required this.id,
     required this.courseId,
@@ -118,6 +121,7 @@ class LearningMaterial {
     this.attachmentName,
     this.attachmentSize,
     this.url,
+    this.h5pUrl,
   });
 
   factory LearningMaterial.fromJson(Map<String, dynamic> j) => LearningMaterial(
@@ -132,7 +136,15 @@ class LearningMaterial {
         attachmentName: j['attachment_name'],
         attachmentSize: j['attachment_size'],
         url: j['url'],
+        h5pUrl: j['h5p_url'],
       );
+}
+
+class H5pResult {
+  final int score;
+  final int best;
+
+  const H5pResult({required this.score, required this.best});
 }
 
 class QuizQuestion {

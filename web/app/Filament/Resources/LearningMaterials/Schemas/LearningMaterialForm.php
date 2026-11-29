@@ -4,6 +4,7 @@ namespace App\Filament\Resources\LearningMaterials\Schemas;
 
 use App\Models\Course;
 use App\Models\LearningMaterial;
+use App\Support\H5pPackage;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -53,6 +54,25 @@ class LearningMaterialForm
                     ->schema([
                         TextInput::make('url')->label('Link video (YouTube / Google Drive)')->url()->required(),
                         TextInput::make('duration_minutes')->label('Durasi (menit)')->numeric()->minValue(1),
+                    ]),
+                Section::make('Konten interaktif H5P')
+                    ->columnSpanFull()
+                    ->description('Opsional untuk semua jenis materi, wajib untuk jenis Interaktif. '
+                        .'Buat konten di aplikasi Lumi (gratis) atau h5p.org, lalu ekspor sebagai file .h5p. '
+                        .'Skor dari konten yang dinilai (kuis, drag & drop, video interaktif) otomatis masuk rekap nilai.')
+                    ->schema([
+                        FileUpload::make('h5p_file')->label('File .h5p')
+                            ->disk('local')->directory('h5p-files')
+                            ->required(fn (Get $get) => $get('type') === 'h5p')
+                            ->acceptedFileTypes(['application/zip', 'application/x-zip-compressed', 'application/octet-stream', 'application/h5p'])
+                            ->maxSize(65536)
+                            ->rule(fn () => function (string $attribute, $value, \Closure $fail) {
+                                try {
+                                    H5pPackage::inspect($value->getRealPath());
+                                } catch (\RuntimeException $e) {
+                                    $fail($e->getMessage());
+                                }
+                            }),
                     ]),
                 Section::make('Soal kuis')
                     ->columnSpanFull()

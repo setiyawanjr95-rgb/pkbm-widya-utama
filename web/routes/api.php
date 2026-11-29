@@ -18,6 +18,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/materials/{material}/complete', 'completeMaterial');
         Route::get('/materials/{material}/quiz', 'quiz');
         Route::post('/materials/{material}/quiz', 'submitQuiz');
+        Route::post('/materials/{material}/h5p-result', 'submitH5pResult');
         Route::get('/assignments', 'assignments');
         Route::post('/assignments/{assignment}/submit', 'submitAssignment');
         Route::get('/grades', 'grades');

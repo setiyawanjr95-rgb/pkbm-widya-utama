@@ -20,6 +20,9 @@ abstract class Repository {
   Future<void> completeMaterial(int materialId);
   Future<List<QuizQuestion>> quiz(int materialId);
   Future<QuizResult> submitQuiz(int materialId, Map<int, int> answers);
+
+  /// Skor akhir konten H5P (mentah dari xAPI), disimpan sebagai nilai Kuis (yang terbaik).
+  Future<H5pResult> submitH5p(int materialId, num score, num max);
   Future<List<Assignment>> assignments();
   Future<List<Grade>> grades();
   Future<List<Schedule>> schedules();
@@ -87,6 +90,11 @@ class MockRepository implements Repository {
   Future<List<Assignment>> assignments() => _delay(MockData.assignments);
   @override
   Future<List<Grade>> grades() => _delay(MockData.grades);
+  @override
+  Future<H5pResult> submitH5p(int materialId, num score, num max) {
+    final pct = (score / max * 100).round();
+    return _delay(H5pResult(score: pct, best: pct));
+  }
   @override
   Future<List<Schedule>> schedules() => _delay(MockData.schedules);
   @override
@@ -224,6 +232,12 @@ class ApiRepository implements Repository {
       for (final e in answers.entries) 'answers[${e.key}]': '${e.value}',
     });
     return QuizResult(score: data['score'], correct: data['correct'], total: data['total']);
+  }
+
+  @override
+  Future<H5pResult> submitH5p(int materialId, num score, num max) async {
+    final data = await _post('/materials/$materialId/h5p-result', {'score': '$score', 'max': '$max'});
+    return H5pResult(score: data['score'], best: data['best']);
   }
 
   @override

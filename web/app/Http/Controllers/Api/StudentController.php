@@ -109,6 +109,7 @@ class StudentController extends Controller
                 'attachment_name' => $m->file_name,
                 'attachment_size' => $m->file_size ? format_bytes($m->file_size) : null,
                 'url' => $m->type === 'video' && $m->url ? $m->url : self::fileUrl($m->file_path),
+                'h5p_url' => $m->hasH5p() ? route('h5p.player', $m) : null,
             ]);
 
         return ['data' => $materials];
@@ -168,6 +169,30 @@ class StudentController extends Controller
             'total' => $questions->count(),
             'answers' => $questions->mapWithKeys(fn ($q) => [$q->id => $q->answer]),
         ]];
+    }
+
+    /**
+     * Skor akhir konten H5P dari app (event xAPI completed/answered). Disimpan sebagai nilai Kuis,
+     * nilai tertinggi yang dipakai kalau dikerjakan berulang. Catatan: skor dihitung di perangkat.
+     */
+    public function submitH5pResult(Request $request, int $material)
+    {
+        $m = $this->material($request, $material);
+        abort_unless($m->hasH5p(), 404);
+        $data = $request->validate([
+            'score' => ['required', 'numeric', 'min:0'],
+            'max' => ['required', 'numeric', 'gt:0'],
+        ]);
+        $score = (int) round(min($data['score'], $data['max']) / $data['max'] * 100);
+
+        $student = $this->student($request);
+        $grade = Grade::firstOrNew(['student_id' => $student->id, 'source_type' => LearningMaterial::class, 'source_id' => $m->id]);
+        if (! $grade->exists || $score > $grade->score) {
+            $grade->fill(['course_id' => $m->course_id, 'category' => 'Kuis', 'title' => $m->title, 'score' => $score])->save();
+        }
+        $student->completedMaterials()->syncWithoutDetaching([$m->id]);
+
+        return ['data' => ['score' => $score, 'best' => $grade->score]];
     }
 
     public function assignments(Request $request)
