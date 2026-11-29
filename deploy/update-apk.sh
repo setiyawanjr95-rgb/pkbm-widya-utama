@@ -8,6 +8,11 @@ set -euo pipefail
 exec > >(tee /root/update-apk.log) 2>&1
 echo "Mulai: $(date '+%F %T')"
 trap 'echo "GAGAL di baris $LINENO (exit $?) - lihat pesan di atas"' ERR
+# Lewat systemd-run/pct exec, HOME bisa kosong: git (dipakai flutter) lalu menolak /opt/flutter
+export HOME=/root
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+git config --global --get-all safe.directory 2>/dev/null | grep -qx /opt/flutter \
+  || git config --global --add safe.directory /opt/flutter
 REPO="${REPO:-setiyawanjr95-rgb/pkbm-widya-utama}"
 BRANCH="${BRANCH:-main}"
 APP=/opt/pkbm/app
