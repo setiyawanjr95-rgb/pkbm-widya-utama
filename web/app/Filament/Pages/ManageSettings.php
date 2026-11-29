@@ -4,16 +4,18 @@ namespace App\Filament\Pages;
 
 use App\Models\Setting;
 use BackedEnum;
+use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use UnitEnum;
@@ -57,7 +59,9 @@ class ManageSettings extends Page
                     Tab::make('Identitas')->icon(Heroicon::OutlinedIdentification)->columns(2)->schema([
                         TextInput::make('site_name')->label('Nama lembaga')->required(),
                         TextInput::make('tagline')->label('Slogan'),
-                        $image('logo', 'Logo (persegi, PNG transparan lebih bagus)'),
+                        $image('logo', 'Logo (persegi, PNG transparan lebih bagus)')
+                            ->acceptedFileTypes(['image/png', 'image/jpeg', 'image/webp'])
+                            ->helperText('Dipakai di website, panel admin, dan aplikasi (juga ikon app setelah build ulang).'),
                         Textarea::make('about_short')->label('Deskripsi singkat (footer & mesin pencari)')->rows(3)->columnSpanFull(),
                     ]),
                     Tab::make('Beranda')->icon(Heroicon::OutlinedHome)->columns(2)->schema([
@@ -95,6 +99,19 @@ class ManageSettings extends Page
                         TextInput::make('facebook')->label('Link Facebook')->url(),
                         TextInput::make('instagram')->label('Link Instagram')->url(),
                         TextInput::make('youtube')->label('Link YouTube')->url(),
+                    ]),
+                    Tab::make('Aplikasi')->icon(Heroicon::OutlinedDevicePhoneMobile)->columns(2)->schema([
+                        Section::make()->columnSpanFull()->schema([
+                            Text::make('Logo, nama lembaga, slogan, dan kontak (WhatsApp/telepon/email) di aplikasi '
+                                .'ikut tab Identitas & Kontak. Perubahan di sini langsung dipakai app saat dibuka berikutnya, '
+                                .'tanpa perlu install ulang. Ikon & nama di layar HP baru berubah setelah APK/versi web di-build ulang.'),
+                        ]),
+                        ColorPicker::make('app_primary_color')->label('Warna utama (header, menu)')->required()
+                            ->regex('/^#[0-9a-fA-F]{6}$/'),
+                        ColorPicker::make('app_accent_color')->label('Warna tombol aksi')->required()
+                            ->regex('/^#[0-9a-fA-F]{6}$/'),
+                        TextInput::make('app_short_name')->label('Nama pendek di bawah ikon HP')->required()->maxLength(20)
+                            ->helperText('Maks. 12 karakter biar tidak terpotong di layar HP.'),
                     ]),
                     Tab::make('Pendaftaran')->icon(Heroicon::OutlinedClipboardDocumentCheck)->schema([
                         Toggle::make('registration_open')->label('Formulir pendaftaran online dibuka'),

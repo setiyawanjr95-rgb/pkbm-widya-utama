@@ -23,13 +23,20 @@ trap 'rm -rf "$TMP"' EXIT
 curl -fsSL "https://codeload.github.com/$REPO/tar.gz/refs/heads/$BRANCH" -o "$TMP/src.tar.gz"
 mkdir -p "$TMP/android"
 tar -xzf "$TMP/src.tar.gz" -C "$TMP/android" --strip-components=2 --wildcards '*/android/*'
-tar -xzf "$TMP/src.tar.gz" -C "$TMP" --strip-components=1 --wildcards '*/deploy/pkbm-dist-server.py'
+tar -xzf "$TMP/src.tar.gz" -C "$TMP" --strip-components=1 --wildcards '*/deploy/pkbm-dist-server.py' '*/deploy/apply-branding.py'
 
-rm -rf "$APP/lib" "$APP/web"
+rm -rf "$APP/lib" "$APP/web" "$APP/tool" "$APP/branding" "$APP/android/app/src/main/res"
 cp -r "$TMP/android/lib" "$APP/lib"
 cp -r "$TMP/android/web" "$APP/web"
+cp -r "$TMP/android/tool" "$APP/tool"
+cp -r "$TMP/android/android/app/src/main/res" "$APP/android/app/src/main/res"   # ikon bawaan repo
 cp "$TMP/android/pubspec.yaml" "$APP/pubspec.yaml"
 cp "$TMP/android/android/app/src/main/AndroidManifest.xml" "$APP/android/app/src/main/AndroidManifest.xml"
+
+# Nama, warna & ikon (dari logo) sesuai Pengaturan Website > Aplikasi di panel admin
+. /etc/profile.d/flutter.sh
+python3 "$TMP/deploy/apply-branding.py" "$APP" "${API_URL:-https://pkbm.netwarga.my.id/api}" \
+  || echo "Peringatan: branding dari panel gagal dipasang, build pakai tampilan bawaan"
 
 # 1) APK Android
 if [ "${ONLY_WEB:-0}" != 1 ]; then

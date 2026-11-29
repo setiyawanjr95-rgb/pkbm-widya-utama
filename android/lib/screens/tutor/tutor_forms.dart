@@ -139,9 +139,9 @@ class _MateriFormScreenState extends State<MateriFormScreen> {
         children: [
           _label('Jenis materi'),
           if (_isQuiz)
-            const AppCard(
+            AppCard(
               color: AppColors.primaryLight,
-              child: Text('Ini materi kuis. Soal-soalnya diubah lewat panel admin di website, '
+              child: const Text('Ini materi kuis. Soal-soalnya diubah lewat panel admin di website, '
                   'di sini hanya judul & deskripsi.'),
             )
           else
@@ -224,7 +224,7 @@ Widget _filePicker({
       name: chosen.name,
       size: _size(chosen.size),
       onTap: onPick,
-      trailing: const Icon(Icons.swap_horiz_rounded, color: AppColors.primary),
+      trailing: Icon(Icons.swap_horiz_rounded, color: AppColors.primary),
     );
   }
   if (existing != null) {
@@ -232,7 +232,7 @@ Widget _filePicker({
       name: existing,
       size: existingSize ?? 'Ketuk untuk ganti file',
       onTap: onPick,
-      trailing: const Icon(Icons.swap_horiz_rounded, color: AppColors.primary),
+      trailing: Icon(Icons.swap_horiz_rounded, color: AppColors.primary),
     );
   }
   return OutlinedButton.icon(
@@ -340,13 +340,13 @@ class _TugasFormScreenState extends State<TugasFormScreen> {
             onTap: _pickDeadline,
             child: Row(
               children: [
-                const Icon(Icons.event_rounded, color: AppColors.primary),
+                Icon(Icons.event_rounded, color: AppColors.primary),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text('${dayShort(_deadline)}, ${dateTime(_deadline)}',
                       style: const TextStyle(fontWeight: FontWeight.w700)),
                 ),
-                const Text('Ubah', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
+                Text('Ubah', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
               ],
             ),
           ),

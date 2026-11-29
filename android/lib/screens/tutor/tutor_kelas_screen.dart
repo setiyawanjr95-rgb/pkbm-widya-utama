@@ -287,7 +287,7 @@ class _TutorCourseScreenState extends State<TutorCourseScreen> {
                         CircleAvatar(
                           backgroundColor: AppColors.primaryLight,
                           child: Text(s.name.isEmpty ? '?' : s.name[0].toUpperCase(),
-                              style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800)),
+                              style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800)),
                         ),
                         const SizedBox(width: 12),
                         Expanded(

@@ -193,7 +193,7 @@ class _GradeSheetState extends State<_GradeSheet> {
             name: s.fileName,
             size: '${s.fileSize} · ketuk untuk membuka',
             onTap: () => openLink(context, s.fileUrl),
-            trailing: const Icon(Icons.open_in_new_rounded, color: AppColors.primary),
+            trailing: Icon(Icons.open_in_new_rounded, color: AppColors.primary),
           ),
           const SizedBox(height: 14),
           TextField(

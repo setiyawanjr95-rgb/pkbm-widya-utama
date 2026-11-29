@@ -71,7 +71,7 @@ class _KuisScreenState extends State<KuisScreen> {
           const SizedBox(height: 16),
           const Text('Nilai Kamu', style: TextStyle(color: AppColors.textMuted)),
           Text('$score',
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 56, fontWeight: FontWeight.w800, color: AppColors.primary)),
           const SizedBox(height: 8),
           Text('Benar ${_result?.correct ?? 0} dari ${_result?.total ?? 0} soal',

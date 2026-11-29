@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'core/branding.dart';
 import 'core/theme.dart';
 import 'data/repository.dart';
 import 'screens/login_screen.dart';
 import 'screens/splash_screen.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  // Nama, logo & warna terakhir dari panel admin, supaya tampilan benar sejak layar pertama
+  await Branding.instance.loadCached();
   runApp(const PkbmApp());
 }
 
@@ -20,12 +23,16 @@ class PkbmApp extends StatelessWidget {
     // Token ditolak server (401): tutup semua layar dan kembali ke login.
     AppConfig.onSessionExpired = () => AppConfig.navigatorKey.currentState?.pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);
-    return MaterialApp(
-      navigatorKey: AppConfig.navigatorKey,
-      title: 'PKBM Widya Utama',
-      debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
-      home: const SplashScreen(),
+    // Dibangun ulang kalau pengaturan tampilan dari server berubah (warna, nama)
+    return ListenableBuilder(
+      listenable: Branding.instance,
+      builder: (context, _) => MaterialApp(
+        navigatorKey: AppConfig.navigatorKey,
+        title: Branding.instance.name,
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(),
+        home: const SplashScreen(),
+      ),
     );
   }
 }

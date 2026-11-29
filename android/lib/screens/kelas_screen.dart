@@ -89,7 +89,7 @@ class _CourseCard extends StatelessWidget {
                     Expanded(child: ProgressBar(value: course.progress)),
                     const SizedBox(width: 10),
                     Text('${(course.progress * 100).round()}%',
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary)),
                   ],
                 ),

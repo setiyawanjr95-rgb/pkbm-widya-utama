@@ -54,6 +54,8 @@ Versi web app (buat iPhone/laptop, PWA gratis tanpa akun Apple): `https://apk-pk
   - Materi H5P (upload `.h5p`, pemutar `/h5p/{id}`, skor masuk Nilai)
   - Batas upload 64 MB
 - Udah jalan di produksi (sejak 2026-11-29): **mode tutor** di app. Akun `tutor`/`admin` yang login otomatis masuk tampilan tutor (`android/lib/screens/tutor/`, API `/api/tutor/*` di `TutorController`). Isinya kelola materi & tugas, nilai kiriman, isi absen, sama kirim pengumuman per kelas. Tutor cuma bisa akses mapel yang `courses.tutor_id`-nya dia (diatur admin di form Mapel → "Akun tutor"), admin bisa akses semua mapel. Soal kuis tetap diedit lewat panel admin.
+- Tampilan app diatur dari panel (Pengaturan Website): logo/nama/slogan (tab Identitas), kontak bantuan (tab Kontak), warna & nama pendek (tab Aplikasi). App ngambil dari `GET /api/app-config` tiap dibuka (`lib/core/branding.dart`), jadi langsung berlaku tanpa build ulang. Ikon & nama di layar HP dibikin waktu build sama `deploy/apply-branding.py` (dipanggil `update-apk.sh`). Makanya deploy web dulu, baru build APK.
+- `AppColors.primary/primaryDark/primaryDeep/primaryLight/accent` sekarang bisa berubah waktu app jalan, jadi **jangan dipakai di dalam ekspresi `const`**.
 - iPhone pakai PWA (gratis). Folder `android/ios/` sama workflow `.github/workflows/ios.yml` (manual) disimpan buat nanti kalau mau masuk App Store.
 - Berikutnya: ujian berwaktu/CBT (nilai dihitung server), terus push notification FCM (nunggu project Firebase dari user). Daftar fitur LMS lain ada di artifact rencana fitur.
 

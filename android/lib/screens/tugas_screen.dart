@@ -58,7 +58,7 @@ class TugasListScreen extends StatelessWidget {
 Widget _statusChip(TaskStatus s) => switch (s) {
       TaskStatus.belum => const StatusChip(
           label: 'Belum dikumpulkan', color: AppColors.warning, icon: Icons.schedule_rounded),
-      TaskStatus.dikumpulkan => const StatusChip(
+      TaskStatus.dikumpulkan => StatusChip(
           label: 'Sudah dikumpulkan', color: AppColors.primary, icon: Icons.check_rounded),
       TaskStatus.dinilai => const StatusChip(
           label: 'Sudah dinilai', color: AppColors.success, icon: Icons.verified_rounded),
@@ -151,11 +151,11 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
                 color: AppColors.primaryLight,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Row(
+              child: Row(
                 children: [
                   Icon(Icons.info_rounded, color: AppColors.primary, size: 20),
-                  SizedBox(width: 8),
-                  Expanded(
+                  const SizedBox(width: 8),
+                  const Expanded(
                     child: Text('Unggah jawaban tugas dalam format PDF, JPG atau DOC',
                         style: TextStyle(fontSize: 12.5)),
                   ),
@@ -173,12 +173,12 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: AppColors.primary.withValues(alpha: 0.4), width: 1.5),
                 ),
-                child: const Column(
+                child: Column(
                   children: [
                     Icon(Icons.cloud_upload_outlined, color: AppColors.primary, size: 40),
-                    SizedBox(height: 6),
-                    Text('Pilih File', style: TextStyle(fontWeight: FontWeight.w700)),
-                    Text('ketuk untuk memilih dari perangkat',
+                    const SizedBox(height: 6),
+                    const Text('Pilih File', style: TextStyle(fontWeight: FontWeight.w700)),
+                    const Text('ketuk untuk memilih dari perangkat',
                         style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
                   ],
                 ),
@@ -220,7 +220,7 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
               child: Row(
                 children: [
                   Text('${t.score}',
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 32, fontWeight: FontWeight.w800, color: AppColors.primary)),
                   const SizedBox(width: 14),
                   Expanded(

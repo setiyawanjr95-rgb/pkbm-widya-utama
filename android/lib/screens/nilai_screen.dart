@@ -40,7 +40,7 @@ class _NilaiScreenState extends State<NilaiScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
+                  gradient: LinearGradient(
                       colors: [AppColors.primary, AppColors.primaryDark]),
                   borderRadius: BorderRadius.circular(16),
                 ),

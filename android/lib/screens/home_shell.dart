@@ -40,21 +40,21 @@ class _HomeShellState extends State<HomeShell> {
           indicatorColor: AppColors.primaryLight,
           height: 66,
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-          destinations: const [
+          destinations: [
             NavigationDestination(
-                icon: Icon(Icons.home_outlined),
+                icon: const Icon(Icons.home_outlined),
                 selectedIcon: Icon(Icons.home_rounded, color: AppColors.primary),
                 label: 'Beranda'),
             NavigationDestination(
-                icon: Icon(Icons.menu_book_outlined),
+                icon: const Icon(Icons.menu_book_outlined),
                 selectedIcon: Icon(Icons.menu_book_rounded, color: AppColors.primary),
                 label: 'Kelas'),
             NavigationDestination(
-                icon: Icon(Icons.notifications_none_rounded),
+                icon: const Icon(Icons.notifications_none_rounded),
                 selectedIcon: Icon(Icons.notifications_rounded, color: AppColors.primary),
                 label: 'Notifikasi'),
             NavigationDestination(
-                icon: Icon(Icons.person_outline_rounded),
+                icon: const Icon(Icons.person_outline_rounded),
                 selectedIcon: Icon(Icons.person_rounded, color: AppColors.primary),
                 label: 'Profil'),
           ],

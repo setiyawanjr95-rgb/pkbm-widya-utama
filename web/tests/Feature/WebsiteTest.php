@@ -10,6 +10,7 @@ use App\Models\Registration;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -82,6 +83,28 @@ class WebsiteTest extends TestCase
 
         $this->assertSame('https://www.google.com/maps/embed?pb=abc&x=1', Setting::get('maps_embed'));
         $this->get('/')->assertSee('Sekolah Lagi Yuk!')->assertSee('https://wa.me/6281211112222', false);
+    }
+
+    public function test_app_config_follows_settings(): void
+    {
+        $this->getJson('/api/app-config')->assertOk()
+            ->assertJsonPath('data.name', 'PKBM Widya Utama')
+            ->assertJsonPath('data.primary_color', '#0194F3')
+            ->assertJsonPath('data.logo_url', null);
+
+        $this->actingAs(User::where('username', 'admin')->first());
+        Livewire::test(ManageSettings::class)
+            ->fillForm(['app_primary_color' => 'biru'])->call('save')->assertHasFormErrors(['app_primary_color']);
+        Livewire::test(ManageSettings::class)
+            ->fillForm(['site_name' => 'PKBM Maju', 'app_primary_color' => '#126b3a', 'whatsapp' => '0812-1111-2222'])
+            ->call('save')->assertHasNoFormErrors();
+        Setting::put(['logo' => 'site/logo.png']);
+
+        $this->getJson('/api/app-config')
+            ->assertJsonPath('data.name', 'PKBM Maju')
+            ->assertJsonPath('data.primary_color', '#126b3a')
+            ->assertJsonPath('data.whatsapp_url', 'https://wa.me/6281211112222')
+            ->assertJsonPath('data.logo_url', Storage::disk('public')->url('site/logo.png'));
     }
 
     public function test_student_form_prefilled_from_registration(): void

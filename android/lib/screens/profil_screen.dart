@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/branding.dart';
 import '../core/theme.dart';
 import '../data/repository.dart';
 import '../models/models.dart';
@@ -50,7 +51,7 @@ class ProfilScreen extends StatelessWidget {
               AppCard(
                 child: Row(
                   children: [
-                    const CircleAvatar(
+                    CircleAvatar(
                       radius: 32,
                       backgroundColor: AppColors.primaryLight,
                       child: Icon(Icons.person_rounded, size: 40, color: AppColors.primary),
@@ -87,15 +88,15 @@ class ProfilScreen extends StatelessWidget {
                     _item(Icons.notifications_none_rounded, 'Pengaturan Notifikasi',
                         () => push(const PengaturanNotifikasiScreen())),
                     _item(Icons.help_outline_rounded, 'Bantuan',
-                        () => showSnack(context, 'Hubungi admin PKBM Widya Utama')),
+                        () => contactAdmin(context)),
                     _item(Icons.info_outline_rounded, 'Tentang Aplikasi', () {
                       showAboutDialog(
                         context: context,
-                        applicationName: 'PKBM Widya Utama',
+                        applicationName: Branding.instance.name,
                         applicationVersion: '1.0.0',
                         applicationIcon: const PkbmLogo(size: 48),
-                        children: const [
-                          Text('Aplikasi pembelajaran online untuk warga belajar PKBM Widya Utama.')
+                        children: [
+                          Text('Aplikasi pembelajaran online untuk warga belajar ${Branding.instance.name}.')
                         ],
                       );
                     }),

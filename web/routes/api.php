@@ -1,9 +1,13 @@
 <?php
 
+use App\Http\Controllers\Api\AppConfigController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\StudentController;
 use App\Http\Controllers\Api\TutorController;
 use Illuminate\Support\Facades\Route;
+
+// Tampilan app (nama, logo, warna, kontak) dari Pengaturan Website, tanpa login
+Route::get('/app-config', AppConfigController::class)->middleware('throttle:240,1');
 
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 

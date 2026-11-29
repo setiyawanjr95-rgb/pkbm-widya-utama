@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/branding.dart';
 import '../core/theme.dart';
 import '../data/repository.dart';
 import '../widgets/common.dart';
@@ -53,27 +54,28 @@ class _LoginScreenState extends State<LoginScreen> {
                 24,
                 72,
               ),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [AppColors.primary, AppColors.primaryDark],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
               ),
-              child: const Column(
+              child: Column(
                 children: [
-                  PkbmLogo(size: 84, color: Colors.white),
-                  SizedBox(height: 12),
+                  const PkbmLogo(size: 84, color: Colors.white),
+                  const SizedBox(height: 12),
                   Text(
-                    'PKBM Widya Utama',
-                    style: TextStyle(
+                    Branding.instance.name,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.w800,
                       color: Colors.white,
                     ),
                   ),
-                  SizedBox(height: 4),
-                  Text(
+                  const SizedBox(height: 4),
+                  const Text(
                     'Aplikasi Pembelajaran Online',
                     style: TextStyle(color: Colors.white70, fontSize: 14),
                   ),
@@ -155,9 +157,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 8),
                     TextButton(
-                      onPressed: () => showSnack(
+                      onPressed: () => contactAdmin(
                         context,
-                        'Hubungi admin PKBM untuk reset password.',
+                        'Halo admin, saya lupa password aplikasi. Username/NISN saya: ${_user.text.trim()}',
                       ),
                       child: const Text(
                         'Lupa password?',
@@ -168,9 +170,12 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
             ),
-            const Text(
-              'Belum punya akun? Hubungi admin PKBM',
-              style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+            TextButton(
+              onPressed: () => contactAdmin(context, 'Halo admin, saya ingin minta akun aplikasi.'),
+              child: const Text(
+                'Belum punya akun? Hubungi admin',
+                style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+              ),
             ),
             const SizedBox(height: 24),
           ],

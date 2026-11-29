@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/branding.dart';
 import '../core/theme.dart';
 import '../data/repository.dart';
 import '../widgets/common.dart';
@@ -24,7 +25,11 @@ class _SplashScreenState extends State<SplashScreen> {
 
   Future<void> _next() async {
     final prefs = await SharedPreferences.getInstance();
-    await Future.delayed(const Duration(seconds: 2));
+    // Sambil splash tampil, ambil nama/logo/warna terbaru dari panel admin
+    await Future.wait([
+      Future.delayed(const Duration(seconds: 2)),
+      Branding.instance.refresh(AppConfig.baseUrl),
+    ]);
     if (!mounted) return;
     final loggedIn = prefs.getBool('logged_in') ?? false;
     final tutor = await AppConfig.isTutorMode();
@@ -38,25 +43,37 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Branding.instance,
+      builder: (context, _) => _splash(),
+    );
+  }
+
+  Widget _splash() {
+    final b = Branding.instance;
     return Scaffold(
       backgroundColor: AppColors.primary,
       body: Stack(
         children: [
           Positioned.fill(child: CustomPaint(painter: _WavePainter())),
-          const Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                PkbmLogo(size: 110, color: Colors.white),
-                SizedBox(height: 20),
-                Text('PKBM Widya Utama',
-                    style: TextStyle(
-                        color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800)),
-                SizedBox(height: 8),
-                Text('Belajar Tanpa Batas,\nRaih Masa Depan',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.white70, fontSize: 15, height: 1.4)),
-              ],
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const PkbmLogo(size: 110, color: Colors.white),
+                  const SizedBox(height: 20),
+                  Text(b.name,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                          color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 8),
+                  Text(b.tagline,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white70, fontSize: 15, height: 1.4)),
+                ],
+              ),
             ),
           ),
         ],

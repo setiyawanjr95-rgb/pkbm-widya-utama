@@ -14,8 +14,8 @@ class MockData {
     address: 'Jl. Melati No. 12, Kota',
   );
 
-  static const courses = [
-    Course(
+  static final courses = [
+    const Course(
       id: 1,
       name: 'Matematika',
       paket: 'Paket C · Kelas 12',
@@ -25,7 +25,7 @@ class MockData {
       icon: Icons.calculate_rounded,
       color: AppColors.danger,
     ),
-    Course(
+    const Course(
       id: 2,
       name: 'Bahasa Indonesia',
       paket: 'Paket C · Kelas 12',
@@ -35,7 +35,7 @@ class MockData {
       icon: Icons.menu_book_rounded,
       color: AppColors.success,
     ),
-    Course(
+    const Course(
       id: 3,
       name: 'Bahasa Inggris',
       paket: 'Paket C · Kelas 12',
@@ -45,7 +45,7 @@ class MockData {
       icon: Icons.translate_rounded,
       color: AppColors.danger,
     ),
-    Course(
+    const Course(
       id: 4,
       name: 'IPA',
       paket: 'Paket C · Kelas 12',
@@ -194,8 +194,8 @@ class MockData {
     ),
   ];
 
-  static const grades = [
-    Grade(
+  static final grades = [
+    const Grade(
         courseName: 'Matematika',
         category: 'Tugas',
         score: 80,
@@ -207,13 +207,13 @@ class MockData {
         score: 85,
         icon: Icons.menu_book_rounded,
         color: AppColors.primary),
-    Grade(
+    const Grade(
         courseName: 'Bahasa Inggris',
         category: 'Kuis',
         score: 75,
         icon: Icons.translate_rounded,
         color: AppColors.danger),
-    Grade(
+    const Grade(
         courseName: 'IPA',
         category: 'Kuis',
         score: 90,

@@ -188,7 +188,7 @@ class DashboardScreen extends StatelessWidget {
                         onTap: () => _push(context, TugasDetailScreen(assignment: t)),
                         child: Row(
                           children: [
-                            const IconBadge(
+                            IconBadge(
                               icon: Icons.assignment_rounded,
                               color: AppColors.accent,
                               size: 40,
@@ -216,7 +216,7 @@ class DashboardScreen extends StatelessWidget {
                                 ],
                               ),
                             ),
-                            const Text(
+                            Text(
                               'Kerjakan',
                               style: TextStyle(
                                 color: AppColors.accent,
@@ -263,7 +263,7 @@ class _Header extends StatelessWidget {
       children: [
         Container(
           height: top + 150,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [AppColors.primary, AppColors.primaryDark],
               begin: Alignment.topLeft,
@@ -298,7 +298,7 @@ class _Header extends StatelessWidget {
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.school_rounded,
                       color: AppColors.primary,
                     ),
@@ -373,7 +373,7 @@ class _Header extends StatelessWidget {
                           ),
                           Text(
                             '${(progress * 100).round()}%',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.w800,
                               color: AppColors.primary,
                               fontSize: 13,
@@ -484,10 +484,11 @@ class _PromoBanner extends StatelessWidget {
 
   const _PromoBanner(this.a, {required this.index, required this.onTap});
 
-  static const _gradients = [
+  // getter: ikut warna utama terbaru dari panel
+  static List<List<Color>> get _gradients => [
     [AppColors.primary, AppColors.primaryDeep],
-    [Color(0xFF36B5F7), AppColors.primaryDark],
-    [Color(0xFF5B6CF0), AppColors.primaryDark],
+    [const Color(0xFF36B5F7), AppColors.primaryDark],
+    [const Color(0xFF5B6CF0), AppColors.primaryDark],
   ];
 
   @override

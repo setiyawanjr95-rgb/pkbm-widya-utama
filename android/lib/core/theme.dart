@@ -1,12 +1,27 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  // Biru gaya Traveloka
-  static const primary = Color(0xFF0194F3);
-  static const primaryDark = Color(0xFF0770CD);
-  static const primaryDeep = Color(0xFF0A4A87);
-  static const primaryLight = Color(0xFFE8F5FE);
-  static const accent = Color(0xFFFF5E1F);
+  static const defaultPrimary = Color(0xFF0194F3);
+  static const defaultAccent = Color(0xFFFF5E1F);
+
+  // Warna utama & tombol aksi bisa diganti admin dari panel (lihat Branding),
+  // varian gelap/terang dihitung otomatis dari warna utama.
+  static Color primary = defaultPrimary;
+  static Color primaryDark = const Color(0xFF0770CD);
+  static Color primaryDeep = const Color(0xFF0A4A87);
+  static Color primaryLight = const Color(0xFFE8F5FE);
+  static Color accent = defaultAccent;
+
+  static void applyBrand({required Color primary, required Color accent}) {
+    AppColors.accent = accent;
+    if (primary == AppColors.primary) return;
+    AppColors.primary = primary;
+    final hsl = HSLColor.fromColor(primary);
+    primaryDark = hsl.withLightness((hsl.lightness - 0.1).clamp(0.0, 1.0)).toColor();
+    primaryDeep = hsl.withLightness((hsl.lightness - 0.22).clamp(0.0, 1.0)).toColor();
+    primaryLight = Color.lerp(Colors.white, primary, 0.09)!;
+  }
+
   static const background = Color(0xFFF7F9FA);
   static const text = Color(0xFF03121A);
   static const textMuted = Color(0xFF687176);
@@ -29,13 +44,13 @@ ThemeData buildTheme() {
     scaffoldBackgroundColor: AppColors.background,
   );
   return base.copyWith(
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       backgroundColor: AppColors.primary,
       foregroundColor: Colors.white,
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: TextStyle(
+      titleTextStyle: const TextStyle(
         color: Colors.white,
         fontSize: 18,
         fontWeight: FontWeight.w700,
@@ -55,7 +70,7 @@ ThemeData buildTheme() {
       style: OutlinedButton.styleFrom(
         foregroundColor: AppColors.primary,
         minimumSize: const Size.fromHeight(50),
-        side: const BorderSide(color: AppColors.primary, width: 1.4),
+        side: BorderSide(color: AppColors.primary, width: 1.4),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
       ),
@@ -74,7 +89,7 @@ ThemeData buildTheme() {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+        borderSide: BorderSide(color: AppColors.primary, width: 1.5),
       ),
     ),
   );

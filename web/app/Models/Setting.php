@@ -17,7 +17,7 @@ class Setting extends Model
     protected $keyType = 'string';
 
     /** Naikkan versinya tiap DEFAULTS ditambah, supaya cache lama di server tidak dipakai. */
-    private const CACHE_KEY = 'site_settings_v2';
+    private const CACHE_KEY = 'site_settings_v3';
 
     public const DEFAULTS = [
         'site_name' => 'PKBM Widya Utama',
@@ -49,6 +49,10 @@ class Setting extends Model
         'youtube' => '',
         'apk_url' => 'https://apk-pkbm.netwarga.my.id/pkbm-widya-utama.apk',
         'webapp_url' => 'https://apk-pkbm.netwarga.my.id/app/', // versi web (iPhone & laptop)
+        // Tampilan app Android & versi web. Logo, nama & slogan ikut tab Identitas.
+        'app_short_name' => 'PKBM', // nama di bawah ikon HP (setelah build ulang)
+        'app_primary_color' => '#0194F3',
+        'app_accent_color' => '#FF5E1F',
         'registration_open' => true,
         'registration_info' => 'Syarat umum: fotokopi KTP/KK, ijazah terakhir (jika ada), dan pas foto 3x4 sebanyak 2 lembar.',
         'stats' => [

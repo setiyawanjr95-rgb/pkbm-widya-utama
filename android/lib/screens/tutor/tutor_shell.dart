@@ -46,25 +46,25 @@ class _TutorShellState extends State<TutorShell> {
           indicatorColor: AppColors.primaryLight,
           height: 66,
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-          destinations: const [
+          destinations: [
             NavigationDestination(
-                icon: Icon(Icons.home_outlined),
+                icon: const Icon(Icons.home_outlined),
                 selectedIcon: Icon(Icons.home_rounded, color: AppColors.primary),
                 label: 'Beranda'),
             NavigationDestination(
-                icon: Icon(Icons.class_outlined),
+                icon: const Icon(Icons.class_outlined),
                 selectedIcon: Icon(Icons.class_rounded, color: AppColors.primary),
                 label: 'Kelas'),
             NavigationDestination(
-                icon: Icon(Icons.fact_check_outlined),
+                icon: const Icon(Icons.fact_check_outlined),
                 selectedIcon: Icon(Icons.fact_check_rounded, color: AppColors.primary),
                 label: 'Absensi'),
             NavigationDestination(
-                icon: Icon(Icons.campaign_outlined),
+                icon: const Icon(Icons.campaign_outlined),
                 selectedIcon: Icon(Icons.campaign_rounded, color: AppColors.primary),
                 label: 'Info'),
             NavigationDestination(
-                icon: Icon(Icons.person_outline_rounded),
+                icon: const Icon(Icons.person_outline_rounded),
                 selectedIcon: Icon(Icons.person_rounded, color: AppColors.primary),
                 label: 'Profil'),
           ],
@@ -179,9 +179,9 @@ class _TutorHomeScreenState extends State<TutorHomeScreen> {
                       ],
                       if (courses.isEmpty) ...[
                         const SizedBox(height: 10),
-                        const AppCard(
+                        AppCard(
                           color: AppColors.primaryLight,
-                          child: Text(
+                          child: const Text(
                             'Akunmu belum terhubung ke mapel mana pun. Minta admin PKBM memilih '
                             'akunmu di kolom "Akun tutor" pada data mata pelajaran.',
                             style: TextStyle(height: 1.4),
@@ -212,7 +212,7 @@ class _TutorHeader extends StatelessWidget {
     final greet = hour < 11 ? 'Selamat pagi' : (hour < 15 ? 'Selamat siang' : (hour < 18 ? 'Selamat sore' : 'Selamat malam'));
     return Container(
       padding: EdgeInsets.fromLTRB(20, MediaQuery.of(context).padding.top + 20, 20, 24),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [AppColors.primary, AppColors.primaryDark],
           begin: Alignment.topLeft,
@@ -293,7 +293,7 @@ class TutorProfilScreen extends StatelessWidget {
             AppCard(
               child: Row(
                 children: [
-                  const CircleAvatar(
+                  CircleAvatar(
                     radius: 32,
                     backgroundColor: AppColors.primaryLight,
                     child: Icon(Icons.co_present_rounded, size: 36, color: AppColors.primary),
@@ -336,8 +336,7 @@ class TutorProfilScreen extends StatelessWidget {
                     leading: const Icon(Icons.help_outline_rounded, color: AppColors.text),
                     title: const Text('Bantuan', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                     trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
-                    onTap: () => showSnack(context,
-                        'Kuis pilihan ganda & data siswa dikelola lewat panel admin di website.'),
+                    onTap: () => contactAdmin(context),
                   ),
                 ],
               ),

@@ -1,20 +1,51 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/branding.dart';
 import '../core/theme.dart';
 
-/// Logo PKBM: buku terbuka dengan figur pelajar.
+/// Logo lembaga. Pakai logo yang diunggah admin di panel (Pengaturan Website > Identitas)
+/// kalau ada; kalau belum ada / gagal dimuat, pakai gambar bawaan (buku terbuka + figur pelajar).
+/// Logo unggahan selalu ditaruh di kotak putih supaya tetap jelas di atas latar berwarna.
 class PkbmLogo extends StatelessWidget {
+  final double size;
+  final Color? color; // warna gambar bawaan, default warna utama
+  final Color accent;
+
+  const PkbmLogo({super.key, this.size = 88, this.color, this.accent = AppColors.gold});
+
+  @override
+  Widget build(BuildContext context) {
+    // dengarkan Branding: logo baru dari server langsung tampil walau widget ini const
+    return ListenableBuilder(listenable: Branding.instance, builder: (context, _) => _logo());
+  }
+
+  Widget _logo() {
+    final url = Branding.instance.logoUrl;
+    if (url == null) return _DefaultLogo(size: size, color: color ?? AppColors.primary, accent: accent);
+    return Container(
+      width: size,
+      height: size,
+      padding: EdgeInsets.all(size * 0.1),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(size * 0.24)),
+      child: Image.network(
+        url,
+        fit: BoxFit.contain,
+        // versi web: pakai <img> biasa supaya gambar dari domain lain (tanpa CORS) tetap tampil
+        webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
+        errorBuilder: (_, __, ___) =>
+            _DefaultLogo(size: size * 0.8, color: AppColors.primary, accent: accent),
+      ),
+    );
+  }
+}
+
+class _DefaultLogo extends StatelessWidget {
   final double size;
   final Color color;
   final Color accent;
 
-  const PkbmLogo({
-    super.key,
-    this.size = 88,
-    this.color = AppColors.primary,
-    this.accent = AppColors.gold,
-  });
+  const _DefaultLogo({required this.size, required this.color, required this.accent});
 
   @override
   Widget build(BuildContext context) {
@@ -109,15 +140,15 @@ class IconBadge extends StatelessWidget {
 
 class ProgressBar extends StatelessWidget {
   final double value;
-  final Color color;
-  final Color background;
+  final Color? color;
+  final Color? background;
   final double height;
 
   const ProgressBar({
     super.key,
     required this.value,
-    this.color = AppColors.primary,
-    this.background = AppColors.primaryLight,
+    this.color,
+    this.background,
     this.height = 6,
   });
 
@@ -128,8 +159,8 @@ class ProgressBar extends StatelessWidget {
       child: LinearProgressIndicator(
         value: value,
         minHeight: height,
-        color: color,
-        backgroundColor: background,
+        color: color ?? AppColors.primary,
+        backgroundColor: background ?? AppColors.primaryLight,
       ),
     );
   }
@@ -318,6 +349,20 @@ void showSnack(BuildContext context, String msg) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating));
+}
+
+/// Tombol bantuan / lupa password: buka WhatsApp admin (atau telepon / email) dari kontak
+/// yang diisi di panel. [message] jadi teks awal chat WhatsApp.
+Future<void> contactAdmin(BuildContext context, [String message = '']) async {
+  final b = Branding.instance;
+  final phone = b.phone.replaceAll(RegExp(r'[^0-9+]'), '');
+  final url = b.whatsappUrl != null
+      ? (message.isEmpty ? b.whatsappUrl : '${b.whatsappUrl}?text=${Uri.encodeComponent(message)}')
+      : phone.isNotEmpty
+          ? 'tel:$phone'
+          : (b.email.isNotEmpty ? 'mailto:${b.email}' : null);
+  if (url == null) return showSnack(context, 'Hubungi admin ${b.name}');
+  await openLink(context, url);
 }
 
 /// Buka link file/video di aplikasi lain (browser, YouTube, pembaca PDF).
