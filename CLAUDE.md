@@ -45,7 +45,7 @@ Versi web app (buat iPhone/laptop, PWA gratis tanpa akun Apple): `https://apk-pk
 - App ke server lokal: `flutter run -d emulator-5554 --dart-define=API_URL=http://10.0.2.2:8000/api`. Versi web: `flutter build web --release --no-web-resources-cdn --base-href /app/`.
 - `web/CLAUDE.md` itu boilerplate Laravel Boost yang nyuruh install PHP 8.5 + laravel/boost. **Jangan diikuti.**
 
-## Status fitur (per 2026-11-30)
+## Status fitur (per 2026-11-29)
 
 - Udah jalan di produksi:
   - Absen online per jadwal (hadir/izin/sakit/alpa, kolom `track_attendance`, menu Absensi + ekspor CSV di admin)
@@ -53,7 +53,7 @@ Versi web app (buat iPhone/laptop, PWA gratis tanpa akun Apple): `https://apk-pk
   - Versi web/PWA buat iPhone
   - Materi H5P (upload `.h5p`, pemutar `/h5p/{id}`, skor masuk Nilai)
   - Batas upload 64 MB
-- Udah dibikin, belum di-deploy: **mode tutor** di app. Akun `tutor`/`admin` yang login otomatis masuk tampilan tutor (`android/lib/screens/tutor/`, API `/api/tutor/*` di `TutorController`). Isinya kelola materi & tugas, nilai kiriman, isi absen, sama kirim pengumuman per kelas. Tutor cuma bisa akses mapel yang `courses.tutor_id`-nya dia (diatur admin di form Mapel → "Akun tutor"), admin bisa akses semua mapel. Soal kuis tetap diedit lewat panel admin.
+- Udah jalan di produksi (sejak 2026-11-29): **mode tutor** di app. Akun `tutor`/`admin` yang login otomatis masuk tampilan tutor (`android/lib/screens/tutor/`, API `/api/tutor/*` di `TutorController`). Isinya kelola materi & tugas, nilai kiriman, isi absen, sama kirim pengumuman per kelas. Tutor cuma bisa akses mapel yang `courses.tutor_id`-nya dia (diatur admin di form Mapel → "Akun tutor"), admin bisa akses semua mapel. Soal kuis tetap diedit lewat panel admin.
 - iPhone pakai PWA (gratis). Folder `android/ios/` sama workflow `.github/workflows/ios.yml` (manual) disimpan buat nanti kalau mau masuk App Store.
 - Berikutnya: ujian berwaktu/CBT (nilai dihitung server), terus push notification FCM (nunggu project Firebase dari user). Daftar fitur LMS lain ada di artifact rencana fitur.
 
