@@ -9,7 +9,7 @@ set -euo pipefail
 # ---------- Konfigurasi (boleh diubah lewat env) ----------
 REPO="${REPO:-setiyawanjr95-rgb/pkbm-widya-utama}"
 BRANCH="${BRANCH:-main}"
-CTID="${CTID:-100}"
+CTID="${CTID:-101}"
 CT_HOSTNAME="pkbm-apk"
 CORES="${CORES:-4}"
 RAM_MB="${RAM_MB:-6144}"      # build Android butuh RAM lumayan, minimal 4096
@@ -27,7 +27,14 @@ CT_PASSWORD="$(openssl rand -hex 6)"
 log() { echo -e "\n\033[1;34m==> $*\033[0m"; }
 
 if pct status "$CTID" >/dev/null 2>&1; then
-  log "Kontainer $CTID sudah ada, lanjut instalasi di dalamnya"
+  # Pengaman: jangan pernah menimpa kontainer lain yang kebetulan memakai ID ini
+  EXISTING_HOST="$(pct config "$CTID" | awk '/^hostname:/ {print $2}')"
+  if [ "$EXISTING_HOST" != "$CT_HOSTNAME" ]; then
+    echo "Kontainer $CTID sudah dipakai '$EXISTING_HOST', bukan $CT_HOSTNAME. Batal."
+    echo "Pakai ID lain, contoh: CTID=105 bash <(curl -fsSL ...)"
+    exit 1
+  fi
+  log "Kontainer $CTID ($CT_HOSTNAME) sudah ada, lanjut instalasi di dalamnya"
   CT_PASSWORD="(tidak berubah)"
   pct status "$CTID" | grep -q running || pct start "$CTID"
 else

@@ -1,0 +1,39 @@
+# Build app iPhone (iOS) di runner macOS GitHub, karena build iOS wajib pakai Xcode.
+# Hasilnya build tanpa tanda tangan (--no-codesign): buat ngecek kode bisa di-compile untuk iOS.
+# Untuk dipasang di iPhone (TestFlight/App Store) butuh akun Apple Developer + sertifikat.
+name: iOS build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/ios.yml']
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.41.6 # sama dengan server pkbm-apk dan laptop
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter build ios --release --no-codesign
+
+      - name: Bungkus Runner.app
+        run: cd build/ios/iphoneos && zip -qr ../../../pkbm-ios-unsigned.zip Runner.app
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pkbm-ios-unsigned
+          path: android/pkbm-ios-unsigned.zip
+          retention-days: 7

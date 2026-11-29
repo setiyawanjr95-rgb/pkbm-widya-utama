@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Ambil source app Android terbaru dari GitHub lalu build APK di LXC 100 (pkbm-apk).
-# Pakai (di shell Proxmox): pct exec 100 -- bash -c "curl -fsSL https://raw.githubusercontent.com/setiyawanjr95-rgb/pkbm-widya-utama/main/deploy/update-apk.sh | bash"
+# Pakai (di shell Proxmox): pct exec 101 -- bash -c "curl -fsSL https://raw.githubusercontent.com/setiyawanjr95-rgb/pkbm-widya-utama/main/deploy/update-apk.sh | bash"
 set -euo pipefail
 REPO="${REPO:-setiyawanjr95-rgb/pkbm-widya-utama}"
 BRANCH="${BRANCH:-main}"

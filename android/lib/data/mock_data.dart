@@ -221,38 +221,23 @@ class MockData {
         color: AppColors.success),
   ];
 
-  static final schedules = [
-    Schedule(
-        date: DateTime(2025, 4, 14),
-        courseName: 'Matematika',
-        time: '08:00 - 10:00',
-        tutor: 'Bpk. Ahmad Fauzi',
-        room: 'Ruang 1'),
-    Schedule(
-        date: DateTime(2025, 4, 15),
-        courseName: 'Bahasa Indonesia',
-        time: '08:00 - 10:00',
-        tutor: 'Ibu Rina Lestari',
-        room: 'Ruang 2'),
-    Schedule(
-        date: DateTime(2025, 4, 16),
-        courseName: 'Bahasa Inggris',
-        time: '08:00 - 10:00',
-        tutor: 'Ibu Maya Sari',
-        room: 'Online (Zoom)'),
-    Schedule(
-        date: DateTime(2025, 4, 17),
-        courseName: 'IPA',
-        time: '08:00 - 10:00',
-        tutor: 'Bpk. Hendra',
-        room: 'Lab IPA'),
-    Schedule(
-        date: DateTime(2025, 4, 18),
-        courseName: 'TIK',
-        time: '08:00 - 10:00',
-        tutor: 'Bpk. Dimas',
-        room: 'Lab Komputer'),
-  ];
+  static final schedules = () {
+    final t = DateTime.now();
+    final d = DateTime(t.year, t.month, t.day);
+    return [
+      Schedule(id: 1, date: d.subtract(const Duration(days: 2)), courseName: 'IPA', time: '08:00 - 10:00',
+          tutor: 'Bpk. Hendra', room: 'Lab IPA', attendanceStatus: 'hadir'),
+      Schedule(id: 2, date: d.subtract(const Duration(days: 1)), courseName: 'TIK', time: '08:00 - 10:00',
+          tutor: 'Bpk. Dimas', room: 'Lab Komputer', attendanceStatus: 'alpa'),
+      Schedule(id: 3, date: d, courseName: 'Matematika', time: '08:00 - 10:00',
+          tutor: 'Bpk. Ahmad Fauzi', room: 'Online', meetingUrl: 'https://meet.google.com/',
+          canCheckIn: true, canRequestLeave: true),
+      Schedule(id: 4, date: d.add(const Duration(days: 1)), courseName: 'Bahasa Indonesia',
+          time: '08:00 - 10:00', tutor: 'Ibu Rina Lestari', room: 'Ruang 2', canRequestLeave: true),
+      Schedule(id: 5, date: d.add(const Duration(days: 2)), courseName: 'Bahasa Inggris',
+          time: '08:00 - 10:00', tutor: 'Ibu Maya Sari', room: 'Online (Zoom)', canRequestLeave: true),
+    ];
+  }();
 
   static final announcements = [
     Announcement(

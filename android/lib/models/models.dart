@@ -238,27 +238,57 @@ class Grade {
 }
 
 class Schedule {
+  final int id;
   final DateTime date;
   final String courseName;
   final String time;
   final String tutor;
   final String room;
+  final String? meetingUrl;
+
+  /// false = jadwal tanpa absen (misal jadwal lama sebelum fitur absen ada).
+  final bool trackAttendance;
+
+  /// hadir / izin / sakit / alpa, atau null kalau belum absen dan jadwal belum selesai.
+  final String? attendanceStatus;
+  final DateTime? checkedInAt;
+  final bool canCheckIn;
+  final bool canRequestLeave;
 
   const Schedule({
+    this.id = 0,
     required this.date,
     required this.courseName,
     required this.time,
     required this.tutor,
     required this.room,
+    this.meetingUrl,
+    this.trackAttendance = true,
+    this.attendanceStatus,
+    this.checkedInAt,
+    this.canCheckIn = false,
+    this.canRequestLeave = false,
   });
 
   factory Schedule.fromJson(Map<String, dynamic> j) => Schedule(
+        id: j['id'] ?? 0,
         date: DateTime.parse(j['date']),
         courseName: j['course_name'] ?? '',
         time: j['time'] ?? '',
         tutor: j['tutor'] ?? '-',
         room: j['room'] ?? '-',
+        meetingUrl: (j['meeting_url'] as String?)?.isNotEmpty == true ? j['meeting_url'] : null,
+        trackAttendance: j['track_attendance'] ?? true,
+        attendanceStatus: j['attendance_status'],
+        checkedInAt: j['checked_in_at'] != null ? DateTime.parse(j['checked_in_at']).toLocal() : null,
+        canCheckIn: j['can_check_in'] ?? false,
+        canRequestLeave: j['can_request_leave'] ?? false,
       );
+
+  bool get isToday {
+    final now = DateTime.now();
+    return date.year == now.year && date.month == now.month && date.day == now.day;
+  }
 }
 
 class Announcement {

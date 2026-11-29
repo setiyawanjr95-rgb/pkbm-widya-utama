@@ -22,6 +22,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/assignments/{assignment}/submit', 'submitAssignment');
         Route::get('/grades', 'grades');
         Route::get('/schedules', 'schedules');
+        Route::post('/schedules/{schedule}/attendance', 'attend');
         Route::get('/announcements', 'announcements');
         Route::get('/notifications', 'notifications');
         Route::post('/notifications/read', 'readNotifications');

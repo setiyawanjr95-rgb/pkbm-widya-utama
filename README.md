@@ -18,5 +18,5 @@ pct exec 102 -- /usr/local/bin/update-pkbm-web
 
 ## Build ulang APK dari kode terbaru
 ```
-pct exec 100 -- bash -c "curl -fsSL https://raw.githubusercontent.com/setiyawanjr95-rgb/pkbm-widya-utama/main/deploy/update-apk.sh | bash"
+pct exec 101 -- bash -c "curl -fsSL https://raw.githubusercontent.com/setiyawanjr95-rgb/pkbm-widya-utama/main/deploy/update-apk.sh | bash"
 ```

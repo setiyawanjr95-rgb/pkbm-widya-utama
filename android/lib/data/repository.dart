@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter/widgets.dart';
+
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -20,6 +22,9 @@ abstract class Repository {
   Future<List<Assignment>> assignments();
   Future<List<Grade>> grades();
   Future<List<Schedule>> schedules();
+
+  /// Absen: status hadir/izin/sakit; izin/sakit wajib [note], [proofPath] foto/PDF surat opsional.
+  Future<Schedule> attend(int scheduleId, String status, {String? note, String? proofPath});
   Future<List<Announcement>> announcements();
   Future<List<AppNotification>> notifications();
   Future<void> markNotificationsRead();
@@ -29,7 +34,14 @@ abstract class Repository {
 class AppConfig {
   /// true = pakai data dummy, false = pakai REST API Laravel.
   static const useMock = false;
-  static const baseUrl = 'https://pkbm.netwarga.my.id/api';
+  /// Bisa diganti saat development: --dart-define=API_URL=http://10.0.2.2:8000/api
+  static const baseUrl =
+      String.fromEnvironment('API_URL', defaultValue: 'https://pkbm.netwarga.my.id/api');
+
+  static final navigatorKey = GlobalKey<NavigatorState>();
+
+  /// Dipanggil saat token ditolak (401), diisi di main.dart untuk kembali ke layar login.
+  static VoidCallback? onSessionExpired;
 
   static final Repository repository =
       useMock ? MockRepository() : ApiRepository(baseUrl);
@@ -77,6 +89,14 @@ class MockRepository implements Repository {
   @override
   Future<List<Schedule>> schedules() => _delay(MockData.schedules);
   @override
+  Future<Schedule> attend(int scheduleId, String status, {String? note, String? proofPath}) {
+    final s = MockData.schedules.firstWhere((e) => e.id == scheduleId);
+    return _delay(Schedule(
+        id: s.id, date: s.date, courseName: s.courseName, time: s.time, tutor: s.tutor,
+        room: s.room, meetingUrl: s.meetingUrl, attendanceStatus: status,
+        checkedInAt: DateTime.now()));
+  }
+  @override
   Future<List<Announcement>> announcements() => _delay(MockData.announcements);
   @override
   Future<List<AppNotification>> notifications() => _delay(MockData.notifications);
@@ -111,6 +131,7 @@ class ApiRepository implements Repository {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove('token');
       await prefs.remove('logged_in');
+      AppConfig.onSessionExpired?.call();
       throw 'Sesi habis, silakan keluar lalu login ulang';
     }
     try {
@@ -204,6 +225,23 @@ class ApiRepository implements Repository {
   Future<List<Grade>> grades() => _list('/grades', Grade.fromJson);
   @override
   Future<List<Schedule>> schedules() => _list('/schedules', Schedule.fromJson);
+
+  @override
+  Future<Schedule> attend(int scheduleId, String status, {String? note, String? proofPath}) async {
+    final req = http.MultipartRequest('POST', Uri.parse('$baseUrl/schedules/$scheduleId/attendance'))
+      ..headers.addAll(await _headers())
+      ..fields['status'] = status;
+    if (note != null && note.trim().isNotEmpty) req.fields['note'] = note.trim();
+    if (proofPath != null) req.files.add(await http.MultipartFile.fromPath('proof', proofPath));
+    final http.Response res;
+    try {
+      res = await http.Response.fromStream(await req.send().timeout(const Duration(minutes: 2)));
+    } on Exception {
+      throw 'Tidak bisa terhubung ke server, periksa koneksi internet';
+    }
+    if (res.statusCode >= 400) await _fail(res, 'Gagal mengirim absen');
+    return Schedule.fromJson(jsonDecode(res.body)['data']);
+  }
   @override
   Future<List<Announcement>> announcements() =>
       _list('/announcements', Announcement.fromJson);

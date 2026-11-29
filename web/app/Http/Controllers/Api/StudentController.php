@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Announcement;
 use App\Models\Assignment;
+use App\Models\Attendance;
 use App\Models\Course;
 use App\Models\Grade;
 use App\Models\LearningMaterial;
@@ -256,23 +257,76 @@ class StudentController extends Controller
     {
         $request->validate(['from' => ['nullable', 'date'], 'to' => ['nullable', 'date']]);
         $student = $this->student($request);
+        $now = now();
 
         $schedules = Schedule::whereIn('course_id', $student->courses()->select('id'))
             ->whereBetween('date', [
                 $request->date('from') ?? now()->subMonths(1)->startOfMonth(),
                 $request->date('to') ?? now()->addMonths(2)->endOfMonth(),
             ])
-            ->with('course:id,name,tutor')->orderBy('date')->orderBy('start_time')->get()
-            ->map(fn (Schedule $s) => [
-                'id' => $s->id,
-                'date' => $s->date->toDateString(),
-                'course_name' => $s->course->name,
-                'time' => substr($s->start_time, 0, 5).' - '.substr($s->end_time, 0, 5),
-                'tutor' => $s->tutor ?? $s->course->tutor ?? '-',
-                'room' => $s->room ?? '-',
-            ]);
+            ->with(['course:id,name,tutor', 'attendances' => fn ($q) => $q->where('student_id', $student->id)])
+            ->orderBy('date')->orderBy('start_time')->get()
+            ->map(fn (Schedule $s) => self::presentSchedule($s, $s->attendances->first(), $now));
 
         return ['data' => $schedules];
+    }
+
+    private static function presentSchedule(Schedule $s, ?Attendance $att, $now): array
+    {
+        return [
+            'id' => $s->id,
+            'date' => $s->date->toDateString(),
+            'course_name' => $s->course->name,
+            'time' => substr($s->start_time, 0, 5).' - '.substr($s->end_time, 0, 5),
+            'start_at' => $s->startsAt()->toIso8601String(),
+            'end_at' => $s->endsAt()->toIso8601String(),
+            'tutor' => $s->tutor ?? $s->course->tutor ?? '-',
+            'room' => $s->room ?? '-',
+            'meeting_url' => $s->meeting_url,
+            'track_attendance' => $s->track_attendance,
+            // null = belum absen dan jadwal belum selesai; alpa = jadwal lewat tanpa absen
+            'attendance_status' => $s->statusFor($att, $now),
+            'checked_in_at' => $att?->checked_in_at?->toIso8601String(),
+            'can_check_in' => $s->track_attendance && $att === null && $s->isCheckInOpen($now),
+            'can_request_leave' => $s->track_attendance && $att === null && ! $s->hasEnded($now),
+        ];
+    }
+
+    /** Absen sendiri: hadir (hanya saat jam absen dibuka) atau izin/sakit (sebelum jadwal selesai). */
+    public function attend(Request $request, int $schedule)
+    {
+        $student = $this->student($request);
+        $s = Schedule::with('course:id,name,tutor')->findOrFail($schedule);
+        $this->course($request, $s->course_id);
+        abort_unless($s->track_attendance, 422, 'Jadwal ini tidak memakai absen.');
+
+        $data = $request->validate([
+            'status' => ['required', 'in:hadir,izin,sakit'],
+            'note' => ['nullable', 'string', 'max:500', 'required_if:status,izin,sakit'],
+            'proof' => ['nullable', 'file', 'max:5120', 'mimes:jpg,jpeg,png,pdf'],
+        ], ['note.required_if' => 'Tulis alasan izin/sakit.']);
+
+        abort_if(Attendance::where('schedule_id', $s->id)->where('student_id', $student->id)->exists(),
+            422, 'Kamu sudah absen untuk jadwal ini.');
+        if ($data['status'] === 'hadir') {
+            abort_unless($s->isCheckInOpen(), 422, $s->hasEnded()
+                ? 'Jadwal sudah selesai, absen hadir ditutup.'
+                : 'Absen hadir dibuka '.Schedule::CHECK_IN_EARLY_MINUTES.' menit sebelum jadwal mulai.');
+        } else {
+            abort_if($s->hasEnded(), 422, 'Jadwal sudah selesai. Hubungi admin untuk koreksi absen.');
+        }
+
+        $att = Attendance::create([
+            'schedule_id' => $s->id,
+            'student_id' => $student->id,
+            'status' => $data['status'],
+            'note' => $data['note'] ?? null,
+            'proof_path' => $request->file('proof')?->store("attendances/{$s->id}", 'local'),
+            'checked_in_at' => now(),
+            'source' => 'app',
+        ]);
+
+        return response()->json(['data' => self::presentSchedule($s, $att, now())], 201);
     }
 
     public function announcements(Request $request)
