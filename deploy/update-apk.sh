@@ -2,7 +2,12 @@
 # Ambil source app terbaru dari GitHub lalu build APK Android + versi web (iPhone/laptop) di LXC 101 (pkbm-apk).
 # Pakai (di shell Proxmox): pct exec 101 -- bash -c "curl -fsSL https://raw.githubusercontent.com/setiyawanjr95-rgb/pkbm-widya-utama/main/deploy/update-apk.sh | bash"
 # Hasil: https://apk-pkbm.netwarga.my.id/pkbm-widya-utama.apk dan https://apk-pkbm.netwarga.my.id/app/
+# ONLY_WEB=1 : lewati build APK, hanya build versi web.
+# Log lengkap juga ditulis ke /root/update-apk.log (berguna kalau console Proxmox membeku).
 set -euo pipefail
+exec > >(tee /root/update-apk.log) 2>&1
+echo "Mulai: $(date '+%F %T')"
+trap 'echo "GAGAL di baris $LINENO (exit $?) - lihat pesan di atas"' ERR
 REPO="${REPO:-setiyawanjr95-rgb/pkbm-widya-utama}"
 BRANCH="${BRANCH:-main}"
 APP=/opt/pkbm/app
@@ -22,13 +27,21 @@ cp "$TMP/android/pubspec.yaml" "$APP/pubspec.yaml"
 cp "$TMP/android/android/app/src/main/AndroidManifest.xml" "$APP/android/app/src/main/AndroidManifest.xml"
 
 # 1) APK Android
-/usr/local/bin/build-pkbm
-# Link publik (Cloudflare) memakai nama tetap, arahkan ke build terbaru
-ln -sf "$(readlink $DIST/pkbm-widya-utama-terbaru.apk)" $DIST/pkbm-widya-utama.apk
+if [ "${ONLY_WEB:-0}" != 1 ]; then
+  /usr/local/bin/build-pkbm
+  # Link publik (Cloudflare) memakai nama tetap, arahkan ke build terbaru
+  ln -sf "$(readlink $DIST/pkbm-widya-utama-terbaru.apk)" $DIST/pkbm-widya-utama.apk
+fi
+# Matikan Gradle/Kotlin daemon sisa build APK (memakan ±3 GB RAM) sebelum build web
+(cd "$APP/android" && ./gradlew --stop </dev/null >/dev/null 2>&1) || true
+pkill -f 'GradleDaemon|KotlinCompileDaemon' 2>/dev/null || true
+sleep 2
+free -m
 
 # 2) Versi web di /app/ (semua file dari server sendiri, tanpa CDN Google)
 . /etc/profile.d/flutter.sh
 cd "$APP"
+echo "Build versi web (bisa 5-15 menit)..."
 flutter build web --release --no-web-resources-cdn --base-href /app/ </dev/null
 rm -rf "$DIST/app.baru" "$DIST/app.lama"
 cp -r build/web "$DIST/app.baru"
@@ -47,5 +60,6 @@ SVC
 systemctl daemon-reload
 systemctl restart pkbm-apk-server
 
+echo "Selesai: $(date '+%F %T')"
 echo "APK    : https://apk-pkbm.netwarga.my.id/pkbm-widya-utama.apk"
 echo "Web app: https://apk-pkbm.netwarga.my.id/app/  (iPhone: Safari > Bagikan > Tambahkan ke Layar Utama)"
