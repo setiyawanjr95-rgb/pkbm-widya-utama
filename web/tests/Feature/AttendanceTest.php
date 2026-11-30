@@ -2,12 +2,14 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Resources\Attendances\Pages\ManageAttendances;
+use App\Filament\Pages\AttendanceRecap as AttendanceRecapPage;
 use App\Filament\Resources\Schedules\Pages\ManageSchedules;
+use App\Models\Attendance;
 use App\Models\Course;
 use App\Models\Schedule;
 use App\Models\Student;
 use App\Models\User;
+use App\Support\Semester;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -116,9 +118,73 @@ class AttendanceTest extends TestCase
             ->assertHasNoFormErrors();
         $this->assertDatabaseHas('attendances', ['schedule_id' => $s->id, 'student_id' => $student->id, 'status' => 'hadir', 'source' => 'admin']);
 
-        Livewire::test(ManageAttendances::class)
-            ->callAction('export', ['month' => '2026-11-15'])
-            ->assertHasNoFormErrors()
-            ->assertFileDownloaded('rekap-absensi-2026-11.csv');
+        Livewire::test(AttendanceRecapPage::class)
+            ->assertSee('2026/2027 Ganjil')
+            ->assertSee('Matematika')
+            ->callAction('export')
+            ->assertFileDownloaded('rekap-absensi-2026-2027-ganjil.csv');
+    }
+
+    public function test_semester_is_derived_from_date(): void
+    {
+        $ganjil = Semester::forDate(Carbon::parse('2026-11-30'));
+        $this->assertSame('2026-1', $ganjil->key());
+        $this->assertSame('2026/2027 Ganjil', $ganjil->label());
+        $this->assertSame('2026-07-01', $ganjil->start()->toDateString());
+        $this->assertSame('2026-12-31', $ganjil->end()->toDateString());
+
+        $genap = Semester::forDate(Carbon::parse('2027-03-01'));
+        $this->assertSame('2026-2', $genap->key());
+        $this->assertSame('2027-01-01', $genap->start()->toDateString());
+        $this->assertSame('2027-06-30', $genap->end()->toDateString());
+
+        $this->assertSame(['2026-1', '2025-2', '2025-1'], array_slice(array_keys(Semester::options()), 0, 3));
+        $this->assertSame('2026-1', Semester::fromKey('ngawur')->key());
+    }
+
+    /** Hadir 28 Nov, alpa 29 Nov, jadwal Juni masuk semester lalu, jadwal Desember belum dihitung. */
+    private function seedSemester(): Student
+    {
+        Schedule::query()->delete();
+        $student = Student::where('nisn', '1234567890')->first();
+        $hadir = $this->schedule('2026-11-28', '08:00', '09:30');
+        $this->schedule('2026-11-29', '08:00', '09:30');
+        $june = $this->schedule('2026-06-15', '08:00', '09:30');
+        $this->schedule('2026-12-05', '08:00', '09:30');
+        foreach ([$hadir, $june] as $s) {
+            Attendance::create(['schedule_id' => $s->id, 'student_id' => $student->id, 'status' => 'hadir', 'source' => 'admin']);
+        }
+
+        return $student;
+    }
+
+    public function test_student_gets_recap_per_course_per_semester(): void
+    {
+        $this->seedSemester();
+
+        $res = $this->withToken($this->token)->getJson('/api/attendance-recap')->assertOk();
+        $res->assertJsonPath('data.semester.key', '2026-1');
+        $mtk = collect($res->json('data.courses'))->firstWhere('course_name', 'Matematika');
+        $this->assertSame(['hadir' => 1, 'izin' => 0, 'sakit' => 0, 'alpa' => 1, 'total' => 2, 'percent' => 50],
+            collect($mtk)->only(['hadir', 'izin', 'sakit', 'alpa', 'total', 'percent'])->all());
+        $this->assertSame(0, collect($res->json('data.courses'))->firstWhere('course_name', 'IPA')['total']);
+
+        $prev = $this->withToken($this->token)->getJson('/api/attendance-recap?semester=2025-2')->assertOk();
+        $prev->assertJsonPath('data.semester.label', '2025/2026 Genap');
+        $this->assertSame(1, collect($prev->json('data.courses'))->firstWhere('course_name', 'Matematika')['hadir']);
+    }
+
+    public function test_tutor_gets_course_recap_only_for_own_course(): void
+    {
+        $student = $this->seedSemester();
+        $token = $this->postJson('/api/login', ['username' => 'andi', 'password' => 'tutor123'])->json('token');
+
+        $res = $this->withToken($token)->getJson("/api/tutor/courses/{$this->course->id}/attendance-recap")->assertOk();
+        $res->assertJsonPath('data.meetings', 2);
+        $row = collect($res->json('data.students'))->firstWhere('student_id', $student->id);
+        $this->assertSame([1, 1, 2, 50], [$row['hadir'], $row['alpa'], $row['total'], $row['percent']]);
+
+        $bindo = Course::where('name', 'Bahasa Indonesia')->first();
+        $this->withToken($token)->getJson("/api/tutor/courses/{$bindo->id}/attendance-recap")->assertNotFound();
     }
 }

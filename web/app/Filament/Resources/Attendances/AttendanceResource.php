@@ -6,6 +6,7 @@ use App\Filament\Resources\Attendances\Pages\ManageAttendances;
 use App\Models\Attendance;
 use App\Models\Schedule;
 use App\Models\Student;
+use App\Support\Semester;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -93,6 +94,11 @@ class AttendanceResource extends Resource
                 SelectFilter::make('schedule_id')->label('Jadwal')
                     ->relationship('schedule', 'id')
                     ->getOptionLabelFromRecordUsing(fn (Schedule $r) => $r->date->format('d/m/Y').' · '.$r->course->name),
+                SelectFilter::make('semester')->label('Semester')->options(Semester::options())
+                    ->query(fn ($query, array $data) => $query->when($data['value'], function ($q, $key) {
+                        $sem = Semester::fromKey($key);
+                        $q->whereHas('schedule', fn ($s) => $s->whereBetween('date', [$sem->start()->toDateString(), $sem->end()->toDateString()]));
+                    })),
                 Filter::make('month')->label('Bulan')
                     ->schema([DatePicker::make('month')->label('Bulan (pilih tanggal mana saja)')])
                     ->query(fn ($query, array $data) => $query->when($data['month'], fn ($q, $m) => $q->whereHas('schedule',

@@ -47,6 +47,7 @@ class PostResource extends Resource
                 TextInput::make('title')->label('Judul')->required()->maxLength(255)->columnSpanFull(),
                 Select::make('category')->label('Kategori')->options(Post::CATEGORIES)->default('Berita')->required(),
                 DateTimePicker::make('published_at')->label('Tayang')->default(now())->seconds(false)
+                    ->native(false)->displayFormat('d/m/Y H:i')
                     ->helperText('Kosongkan untuk simpan sebagai draf.'),
                 FileUpload::make('cover')->label('Foto sampul')->image()->disk('public')->directory('posts')->maxSize(4096)
                     ->imageEditor()->columnSpanFull(),

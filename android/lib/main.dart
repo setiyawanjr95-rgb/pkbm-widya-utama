@@ -31,6 +31,11 @@ class PkbmApp extends StatelessWidget {
         title: Branding.instance.name,
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
+        // Jam selalu format 24 jam (termasuk pemilih jam), apa pun setelan HP.
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+          child: child!,
+        ),
         home: const SplashScreen(),
       ),
     );

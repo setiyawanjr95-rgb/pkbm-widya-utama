@@ -12,6 +12,8 @@ use App\Models\LearningMaterial;
 use App\Models\Schedule;
 use App\Models\Student;
 use App\Models\Submission;
+use App\Support\AttendanceRecap;
+use App\Support\Semester;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -295,6 +297,33 @@ class StudentController extends Controller
             ->map(fn (Schedule $s) => self::presentSchedule($s, $s->attendances->first(), $now));
 
         return ['data' => $schedules];
+    }
+
+    /** Rekap kehadiran sendiri per mapel dalam satu semester. Query: semester=2026-1 (kosong = semester berjalan). */
+    public function attendanceRecap(Request $request)
+    {
+        $student = $this->student($request);
+        $semester = Semester::fromKey($request->query('semester'));
+        $courses = $student->courses()->orderBy('name')->get();
+
+        $items = AttendanceRecap::build($semester, $courses, $student)->map(fn (array $r) => [
+            'course_id' => $r['course']->id,
+            'course_name' => $r['course']->name,
+            'icon' => $r['course']->icon,
+            'color' => $r['course']->color,
+            ...collect($r['students']->first())->except('student')->all(),
+        ]);
+
+        return ['data' => [
+            'semester' => $semester->toArray(),
+            'semesters' => self::semesterOptions(),
+            'courses' => $items,
+        ]];
+    }
+
+    public static function semesterOptions(): array
+    {
+        return collect(Semester::options())->map(fn ($label, $key) => ['key' => $key, 'label' => $label])->values()->all();
     }
 
     private static function presentSchedule(Schedule $s, ?Attendance $att, $now): array

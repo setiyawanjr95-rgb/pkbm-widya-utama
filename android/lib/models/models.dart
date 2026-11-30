@@ -343,3 +343,102 @@ class AppNotification {
         read: j['read'] ?? false,
       );
 }
+
+/// Jumlah absen per status dalam satu semester (satu mapel / satu warga belajar).
+class AttendanceCounts {
+  final int hadir;
+  final int izin;
+  final int sakit;
+  final int alpa;
+  final int total;
+
+  /// Persen hadir dari [total], null kalau belum ada pertemuan.
+  final int? percent;
+
+  const AttendanceCounts({
+    this.hadir = 0,
+    this.izin = 0,
+    this.sakit = 0,
+    this.alpa = 0,
+    this.total = 0,
+    this.percent,
+  });
+
+  factory AttendanceCounts.fromJson(Map<String, dynamic> j) => AttendanceCounts(
+        hadir: j['hadir'] ?? 0,
+        izin: j['izin'] ?? 0,
+        sakit: j['sakit'] ?? 0,
+        alpa: j['alpa'] ?? 0,
+        total: j['total'] ?? 0,
+        percent: j['percent'],
+      );
+
+  int of(String status) => switch (status) {
+        'hadir' => hadir,
+        'izin' => izin,
+        'sakit' => sakit,
+        'alpa' => alpa,
+        _ => 0,
+      };
+}
+
+/// Semester tahun ajaran, key mis. "2026-1" (2026/2027 Ganjil).
+class SemesterInfo {
+  final String key;
+  final String label;
+  final DateTime? start;
+  final DateTime? end;
+
+  const SemesterInfo({required this.key, required this.label, this.start, this.end});
+
+  factory SemesterInfo.fromJson(Map<String, dynamic> j) => SemesterInfo(
+        key: j['key'] ?? '',
+        label: j['label'] ?? '',
+        start: j['start'] == null ? null : DateTime.parse(j['start']),
+        end: j['end'] == null ? null : DateTime.parse(j['end']),
+      );
+
+  static List<SemesterInfo> listFromJson(dynamic list) =>
+      (list as List? ?? []).map((e) => SemesterInfo.fromJson(e as Map<String, dynamic>)).toList();
+}
+
+class CourseAttendance {
+  final int courseId;
+  final String courseName;
+  final String icon;
+  final String color;
+  final AttendanceCounts counts;
+
+  const CourseAttendance({
+    required this.courseId,
+    required this.courseName,
+    this.icon = 'book',
+    this.color = 'primary',
+    required this.counts,
+  });
+
+  factory CourseAttendance.fromJson(Map<String, dynamic> j) => CourseAttendance(
+        courseId: j['course_id'] ?? 0,
+        courseName: j['course_name'] ?? '',
+        icon: j['icon'] ?? 'book',
+        color: j['color'] ?? 'primary',
+        counts: AttendanceCounts.fromJson(j),
+      );
+}
+
+/// Rekap kehadiran warga belajar per mapel dalam satu semester.
+class AttendanceRecap {
+  final SemesterInfo semester;
+  final List<SemesterInfo> semesters;
+  final List<CourseAttendance> courses;
+
+  const AttendanceRecap({required this.semester, required this.semesters, required this.courses});
+
+  factory AttendanceRecap.fromJson(Map<String, dynamic> j) => AttendanceRecap(
+        semester: SemesterInfo.fromJson(j['semester']),
+        semesters: SemesterInfo.listFromJson(j['semesters']),
+        courses: (j['courses'] as List? ?? [])
+            .map((e) => CourseAttendance.fromJson(e as Map<String, dynamic>))
+            .toList(),
+      );
+}

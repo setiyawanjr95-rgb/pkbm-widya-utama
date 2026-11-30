@@ -50,6 +50,7 @@ class AnnouncementResource extends Resource
                     ->options(fn (Get $get) => Student::kelasOptions($get('paket')))
                     ->visible(fn (Get $get) => filled($get('paket'))),
                 DateTimePicker::make('published_at')->label('Tayang mulai')->default(now())->seconds(false)
+                    ->native(false)->displayFormat('d/m/Y H:i')
                     ->helperText('Kosongkan untuk simpan sebagai draf. Notifikasi dikirim saat dibuat.'),
             ]);
     }

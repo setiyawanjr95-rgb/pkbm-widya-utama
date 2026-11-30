@@ -57,8 +57,10 @@ class ScheduleResource extends Resource
                     ->numeric()->minValue(1)->maxValue(26)->default(1)
                     ->helperText('Isi 12 untuk bikin jadwal mingguan selama 12 minggu.')
                     ->visibleOn('create'),
-                TimePicker::make('start_time')->label('Mulai')->required()->seconds(false),
-                TimePicker::make('end_time')->label('Selesai')->required()->seconds(false)->after('start_time'),
+                TimePicker::make('start_time')->label('Mulai (format 24 jam)')->required()->seconds(false)
+                    ->native(false)->displayFormat('H:i')->placeholder('07:30'),
+                TimePicker::make('end_time')->label('Selesai (format 24 jam)')->required()->seconds(false)
+                    ->native(false)->displayFormat('H:i')->placeholder('09:00')->after('start_time'),
                 TextInput::make('tutor')->label('Tutor')->placeholder('Kosongkan = tutor mapel'),
                 TextInput::make('room')->label('Ruang / tempat'),
                 TextInput::make('meeting_url')->label('Link kelas online')->url()->columnSpanFull()

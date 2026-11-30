@@ -109,6 +109,11 @@ class TutorApi {
         for (final e in statuses.entries) 'statuses[${e.key}]': e.value,
       }));
 
+  /// Rekap absen per warga belajar untuk satu mapel; [semester] null = semester berjalan.
+  Future<CourseAttendanceRecap> attendanceRecap(int courseId, {String? semester}) async =>
+      CourseAttendanceRecap.fromJson(await _api.get('/tutor/courses/$courseId/attendance-recap'
+          '${semester == null ? '' : '?semester=${Uri.encodeQueryComponent(semester)}'}'));
+
   // ---------- Pengumuman
 
   Future<List<TutorAnnouncement>> announcements() =>

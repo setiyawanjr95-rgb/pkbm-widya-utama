@@ -12,7 +12,9 @@ use App\Models\Schedule;
 use App\Models\Student;
 use App\Models\Submission;
 use App\Models\User;
+use App\Support\AttendanceRecap;
 use App\Support\H5pPackage;
+use App\Support\Semester;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -435,6 +437,29 @@ class TutorController extends Controller
             });
 
         return ['data' => [...self::presentSchedule($s), 'students' => $rows]];
+    }
+
+    /** Rekap absen semua warga belajar di satu mapel dalam satu semester. Query: semester=2026-1. */
+    public function attendanceRecap(Request $request, int $course)
+    {
+        $c = $this->course($request, $course);
+        $semester = Semester::fromKey($request->query('semester'));
+        $recap = AttendanceRecap::build($semester, collect([$c]))->first();
+
+        return ['data' => [
+            'semester' => $semester->toArray(),
+            'semesters' => StudentController::semesterOptions(),
+            'course_id' => $c->id,
+            'course_name' => $c->name,
+            'group' => "{$c->paket} · {$c->kelas}",
+            'meetings' => $recap['meetings'],
+            'students' => $recap['students']->map(fn (array $r) => [
+                'student_id' => $r['student']->id,
+                'name' => $r['student']->user->name,
+                'nisn' => $r['student']->nisn,
+                ...collect($r)->except('student')->all(),
+            ]),
+        ]];
     }
 
     /** Body: statuses[<student_id>] = hadir/izin/sakit/alpa, notes[<student_id>] opsional. */

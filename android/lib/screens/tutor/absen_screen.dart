@@ -5,6 +5,7 @@ import '../../core/theme.dart';
 import '../../data/repository.dart';
 import '../../models/tutor_models.dart';
 import '../../widgets/common.dart';
+import 'rekap_absen_tutor_screen.dart';
 
 const attendanceLabels = {'hadir': 'Hadir', 'izin': 'Izin', 'sakit': 'Sakit', 'alpa': 'Alpa'};
 
@@ -109,7 +110,18 @@ class _TutorJadwalScreenState extends State<TutorJadwalScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Jadwal & Absensi'), automaticallyImplyLeading: false),
+      appBar: AppBar(
+        title: const Text('Jadwal & Absensi'),
+        automaticallyImplyLeading: false,
+        actions: [
+          TextButton.icon(
+            onPressed: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const RekapAbsenTutorScreen())),
+            icon: const Icon(Icons.bar_chart_rounded),
+            label: const Text('Rekap'),
+          ),
+        ],
+      ),
       body: Loader<List<TutorSchedule>>(
         future: _future,
         builder: (all) {

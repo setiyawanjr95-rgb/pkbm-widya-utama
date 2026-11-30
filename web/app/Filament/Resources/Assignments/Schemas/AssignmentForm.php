@@ -26,6 +26,7 @@ class AssignmentForm
                             ->getOptionLabelFromRecordUsing(fn (Course $record) => $record->label)
                             ->searchable()->preload(),
                         DateTimePicker::make('deadline')->label('Batas pengumpulan')->required()->seconds(false)
+                            ->native(false)->displayFormat('d/m/Y H:i')
                             ->default(now()->addWeek()->setTime(23, 59)),
                         TextInput::make('title')->label('Judul tugas')->required()->maxLength(255)->columnSpanFull(),
                         Textarea::make('instruction')->label('Instruksi')->rows(4)->columnSpanFull(),

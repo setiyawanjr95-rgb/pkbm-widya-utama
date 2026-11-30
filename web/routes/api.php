@@ -33,6 +33,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/grades', 'grades');
         Route::get('/schedules', 'schedules');
         Route::post('/schedules/{schedule}/attendance', 'attend');
+        Route::get('/attendance-recap', 'attendanceRecap');
         Route::get('/announcements', 'announcements');
         Route::get('/notifications', 'notifications');
         Route::post('/notifications/read', 'readNotifications');
@@ -56,6 +57,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/schedules', 'schedules');
         Route::get('/schedules/{schedule}/attendance', 'attendance');
         Route::post('/schedules/{schedule}/attendance', 'saveAttendance');
+        Route::get('/courses/{course}/attendance-recap', 'attendanceRecap');
         Route::get('/announcements', 'announcements');
         Route::post('/announcements', 'storeAnnouncement');
         Route::delete('/announcements/{announcement}', 'destroyAnnouncement');

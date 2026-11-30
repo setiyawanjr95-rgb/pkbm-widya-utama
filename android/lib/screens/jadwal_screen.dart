@@ -7,6 +7,7 @@ import '../core/theme.dart';
 import '../data/repository.dart';
 import '../models/models.dart';
 import '../widgets/common.dart';
+import 'rekap_absen_screen.dart';
 
 /// Label & warna status absen, dipakai di daftar jadwal dan rekap.
 const _statusLabel = {'hadir': 'Hadir', 'izin': 'Izin', 'sakit': 'Sakit', 'alpa': 'Alpa'};
@@ -59,10 +60,22 @@ class _JadwalScreenState extends State<JadwalScreen> {
     }
   }
 
+  void _openRecap() => Navigator.of(context)
+      .push(MaterialPageRoute(builder: (_) => const RekapAbsenScreen()));
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Jadwal & Absen')),
+      appBar: AppBar(
+        title: const Text('Jadwal & Absen'),
+        actions: [
+          IconButton(
+            tooltip: 'Rekap semester',
+            icon: const Icon(Icons.bar_chart_rounded),
+            onPressed: _openRecap,
+          ),
+        ],
+      ),
       body: Loader<List<Schedule>>(
         future: _future,
         builder: (all) {
@@ -110,6 +123,12 @@ class _JadwalScreenState extends State<JadwalScreen> {
                 ),
                 const SizedBox(height: 12),
                 _RecapCard(list: list),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: _openRecap,
+                  icon: const Icon(Icons.bar_chart_rounded),
+                  label: const Text('Rekap semester per mapel'),
+                ),
                 const SizedBox(height: 16),
                 if (list.isEmpty)
                   const Padding(

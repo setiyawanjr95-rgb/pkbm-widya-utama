@@ -359,3 +359,59 @@ class TutorAnnouncement {
         canDelete: j['can_delete'] == true,
       );
 }
+
+class StudentAttendanceRow {
+  final int studentId;
+  final String name;
+  final String nisn;
+  final AttendanceCounts counts;
+
+  const StudentAttendanceRow({
+    required this.studentId,
+    required this.name,
+    required this.nisn,
+    required this.counts,
+  });
+
+  factory StudentAttendanceRow.fromJson(Map<String, dynamic> j) => StudentAttendanceRow(
+        studentId: j['student_id'],
+        name: j['name'] ?? '',
+        nisn: j['nisn'] ?? '',
+        counts: AttendanceCounts.fromJson(j),
+      );
+}
+
+/// Rekap absen semua warga belajar di satu mapel dalam satu semester.
+class CourseAttendanceRecap {
+  final SemesterInfo semester;
+  final List<SemesterInfo> semesters;
+  final int courseId;
+  final String courseName;
+  final String group;
+
+  /// Jumlah jadwal wajib absen yang sudah selesai.
+  final int meetings;
+  final List<StudentAttendanceRow> students;
+
+  const CourseAttendanceRecap({
+    required this.semester,
+    required this.semesters,
+    required this.courseId,
+    required this.courseName,
+    required this.group,
+    required this.meetings,
+    required this.students,
+  });
+
+  factory CourseAttendanceRecap.fromJson(Map<String, dynamic> j) => CourseAttendanceRecap(
+        semester: SemesterInfo.fromJson(j['semester']),
+        semesters: SemesterInfo.listFromJson(j['semesters']),
+        courseId: j['course_id'],
+        courseName: j['course_name'] ?? '',
+        group: j['group'] ?? '',
+        meetings: j['meetings'] ?? 0,
+        students: (j['students'] as List? ?? [])
+            .map((e) => StudentAttendanceRow.fromJson(e as Map<String, dynamic>))
+            .toList(),
+      );
+}

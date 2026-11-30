@@ -32,6 +32,9 @@ abstract class Repository {
 
   /// Absen: status hadir/izin/sakit; izin/sakit wajib [note], [proof] foto/PDF surat opsional.
   Future<Schedule> attend(int scheduleId, String status, {String? note, PlatformFile? proof});
+
+  /// Rekap kehadiran per mapel satu semester; [semester] null = semester berjalan.
+  Future<AttendanceRecap> attendanceRecap({String? semester});
   Future<List<Announcement>> announcements();
   Future<List<AppNotification>> notifications();
   Future<void> markNotificationsRead();
@@ -121,6 +124,17 @@ class MockRepository implements Repository {
         room: s.room, meetingUrl: s.meetingUrl, attendanceStatus: status,
         checkedInAt: DateTime.now()));
   }
+  @override
+  Future<AttendanceRecap> attendanceRecap({String? semester}) => _delay(const AttendanceRecap(
+        semester: SemesterInfo(key: '2026-1', label: '2026/2027 Ganjil'),
+        semesters: [SemesterInfo(key: '2026-1', label: '2026/2027 Ganjil')],
+        courses: [
+          CourseAttendance(
+              courseId: 1,
+              courseName: 'Matematika',
+              counts: AttendanceCounts(hadir: 8, izin: 1, alpa: 1, total: 10, percent: 80)),
+        ],
+      ));
   @override
   Future<List<Announcement>> announcements() => _delay(MockData.announcements);
   @override
@@ -315,6 +329,9 @@ class ApiRepository implements Repository {
     if (res.statusCode >= 400) await _fail(res, 'Gagal mengirim absen');
     return Schedule.fromJson(jsonDecode(res.body)['data']);
   }
+  @override
+  Future<AttendanceRecap> attendanceRecap({String? semester}) async => AttendanceRecap.fromJson(
+      await _get('/attendance-recap${semester == null ? '' : '?semester=${Uri.encodeQueryComponent(semester)}'}'));
   @override
   Future<List<Announcement>> announcements() =>
       _list('/announcements', Announcement.fromJson);
