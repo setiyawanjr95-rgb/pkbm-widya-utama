@@ -3,13 +3,17 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['user_id', 'nisn', 'paket', 'kelas', 'phone', 'address', 'active'])]
+#[Fillable(['user_id', 'nisn', 'paket', 'kelas', 'phone', 'address', 'active',
+    'face_status', 'face_photo_path', 'face_embedding', 'face_consent_at', 'face_reviewed_at', 'face_note'])]
+#[Hidden(['face_embedding'])]
 class Student extends Model
 {
     public const PAKET = ['Paket A' => 'Paket A (SD)', 'Paket B' => 'Paket B (SMP)', 'Paket C' => 'Paket C (SMA)'];
@@ -22,7 +26,33 @@ class Student extends Model
 
     protected function casts(): array
     {
-        return ['active' => 'boolean'];
+        return [
+            'active' => 'boolean',
+            'face_embedding' => 'array',
+            'face_consent_at' => 'datetime',
+            'face_reviewed_at' => 'datetime',
+        ];
+    }
+
+    public const FACE_STATUSES = [
+        'none' => 'Belum daftar', 'pending' => 'Menunggu persetujuan', 'approved' => 'Terverifikasi', 'rejected' => 'Ditolak',
+    ];
+
+    public const FACE_COLORS = ['none' => 'gray', 'pending' => 'warning', 'approved' => 'success', 'rejected' => 'danger'];
+
+    /** Hapus foto & ciri wajah (ditolak admin, atau direset supaya daftar ulang). */
+    public function clearFace(string $status = 'none', ?string $note = null): void
+    {
+        if ($this->face_photo_path) {
+            Storage::disk('local')->delete($this->face_photo_path);
+        }
+        $this->update([
+            'face_status' => $status === 'none' ? null : $status,
+            'face_photo_path' => null,
+            'face_embedding' => null,
+            'face_reviewed_at' => now(),
+            'face_note' => $note,
+        ]);
     }
 
     public static function kelasOptions(?string $paket = null): array

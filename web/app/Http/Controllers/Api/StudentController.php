@@ -13,6 +13,7 @@ use App\Models\Schedule;
 use App\Models\Student;
 use App\Models\Submission;
 use App\Support\AttendanceRecap;
+use App\Support\FaceVerifier;
 use App\Support\Semester;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -33,6 +34,9 @@ class StudentController extends Controller
             'email' => $s->user->email ?? '',
             'phone' => $s->phone ?? '',
             'address' => $s->address ?? '',
+            // none / pending / approved / rejected: absen hadir butuh approved
+            'face_status' => $s->face_status ?? 'none',
+            'face_note' => $s->face_note,
         ];
     }
 
@@ -54,6 +58,35 @@ class StudentController extends Controller
     public function me(Request $request)
     {
         return ['data' => self::present($this->student($request))];
+    }
+
+    /** Daftar wajah: selfie acuan + persetujuan. Status jadi pending sampai disetujui admin. */
+    public function enrollFace(Request $request, FaceVerifier $faces)
+    {
+        $student = $this->student($request);
+        $request->validate([
+            'photo' => ['required', 'file', 'max:8192', 'mimes:jpg,jpeg,png,webp'],
+            'consent' => ['accepted'],
+        ], [
+            'photo.required' => 'Ambil selfie dulu.',
+            'consent.accepted' => 'Centang persetujuan penggunaan data wajah dulu.',
+        ]);
+        abort_if($student->face_status === 'approved', 422, 'Wajah kamu sudah terverifikasi. Hubungi admin kalau mau ganti foto.');
+
+        $embedding = $faces->embed($request->file('photo'));
+        if ($student->face_photo_path) {
+            Storage::disk('local')->delete($student->face_photo_path);
+        }
+        $student->update([
+            'face_status' => 'pending',
+            'face_photo_path' => $request->file('photo')->store('faces', 'local'),
+            'face_embedding' => $embedding,
+            'face_consent_at' => now(),
+            'face_reviewed_at' => null,
+            'face_note' => null,
+        ]);
+
+        return ['data' => self::present($student->fresh('user'))];
     }
 
     public function updateProfile(Request $request)
@@ -339,6 +372,7 @@ class StudentController extends Controller
             'room' => $s->room ?? '-',
             'meeting_url' => $s->meeting_url,
             'track_attendance' => $s->track_attendance,
+            'face_required' => $s->track_attendance, // absen hadir wajib selfie cocok wajah
             // null = belum absen dan jadwal belum selesai; alpa = jadwal lewat tanpa absen
             'attendance_status' => $s->statusFor($att, $now),
             'checked_in_at' => $att?->checked_in_at?->toIso8601String(),
@@ -348,7 +382,7 @@ class StudentController extends Controller
     }
 
     /** Absen sendiri: hadir (hanya saat jam absen dibuka) atau izin/sakit (sebelum jadwal selesai). */
-    public function attend(Request $request, int $schedule)
+    public function attend(Request $request, int $schedule, FaceVerifier $faces)
     {
         $student = $this->student($request);
         $s = Schedule::with('course:id,name,tutor')->findOrFail($schedule);
@@ -359,6 +393,7 @@ class StudentController extends Controller
             'status' => ['required', 'in:hadir,izin,sakit'],
             'note' => ['nullable', 'string', 'max:500', 'required_if:status,izin,sakit'],
             'proof' => ['nullable', 'file', 'max:5120', 'mimes:jpg,jpeg,png,pdf'],
+            'selfie' => ['nullable', 'file', 'max:8192', 'mimes:jpg,jpeg,png,webp'],
         ], ['note.required_if' => 'Tulis alasan izin/sakit.']);
 
         abort_if(Attendance::where('schedule_id', $s->id)->where('student_id', $student->id)->exists(),
@@ -367,6 +402,7 @@ class StudentController extends Controller
             abort_unless($s->isCheckInOpen(), 422, $s->hasEnded()
                 ? 'Jadwal sudah selesai, absen hadir ditutup.'
                 : 'Absen hadir dibuka '.Schedule::CHECK_IN_EARLY_MINUTES.' menit sebelum jadwal mulai.');
+            $score = $this->verifyFace($request, $student, $faces);
         } else {
             abort_if($s->hasEnded(), 422, 'Jadwal sudah selesai. Hubungi admin untuk koreksi absen.');
         }
@@ -377,11 +413,30 @@ class StudentController extends Controller
             'status' => $data['status'],
             'note' => $data['note'] ?? null,
             'proof_path' => $request->file('proof')?->store("attendances/{$s->id}", 'local'),
+            'selfie_path' => $data['status'] === 'hadir' ? $request->file('selfie')->store("attendances/{$s->id}", 'local') : null,
+            'face_score' => $score ?? null,
             'checked_in_at' => now(),
             'source' => 'app',
         ]);
 
         return response()->json(['data' => self::presentSchedule($s, $att, now())], 201);
+    }
+
+    /** Absen hadir wajib selfie yang cocok dengan wajah acuan yang sudah disetujui admin. */
+    private function verifyFace(Request $request, Student $student, FaceVerifier $faces): float
+    {
+        abort_unless($student->face_status === 'approved' && $student->face_embedding, 422, match ($student->face_status) {
+            'pending' => 'Data wajah kamu masih menunggu persetujuan admin. Sementara minta tutor mengisi absen kamu.',
+            'rejected' => 'Data wajah kamu ditolak admin. Daftarkan ulang di Profil > Verifikasi Wajah.',
+            default => 'Daftarkan wajah dulu di Profil > Verifikasi Wajah sebelum absen hadir.',
+        });
+        abort_unless($request->hasFile('selfie'), 422, 'Ambil selfie dulu untuk absen hadir.');
+
+        $score = FaceVerifier::similarity($faces->embed($request->file('selfie')), $student->face_embedding);
+        abort_unless(FaceVerifier::matches($score), 422,
+            'Wajah tidak cocok dengan data wajah kamu. Coba lagi di tempat yang terang, wajah menghadap kamera tanpa masker/kacamata hitam.');
+
+        return round($score, 3);
     }
 
     public function announcements(Request $request)

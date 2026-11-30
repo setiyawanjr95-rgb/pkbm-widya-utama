@@ -297,6 +297,9 @@ class AttendanceRow {
   final String? source; // app = absen sendiri, tutor/admin = diisi
   final DateTime? checkedInAt;
 
+  /// Kemiripan selfie dengan wajah acuan (0-1), null = tanpa selfie.
+  final double? faceScore;
+
   const AttendanceRow({
     required this.studentId,
     required this.name,
@@ -305,6 +308,7 @@ class AttendanceRow {
     this.note,
     this.source,
     this.checkedInAt,
+    this.faceScore,
   });
 
   factory AttendanceRow.fromJson(Map<String, dynamic> j) => AttendanceRow(
@@ -315,6 +319,7 @@ class AttendanceRow {
         note: j['note'],
         source: j['source'],
         checkedInAt: _dateOrNull(j['checked_in_at']),
+        faceScore: (j['face_score'] as num?)?.toDouble(),
       );
 }
 

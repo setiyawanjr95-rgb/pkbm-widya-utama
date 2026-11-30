@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    // Pengenal wajah untuk absen (face-service/face_service.py, jalan lokal di server web)
+    'face' => [
+        'url' => env('FACE_SERVICE_URL', 'http://127.0.0.1:8765'),
+        // Batas kemiripan SFace (cosine). Rekomendasi OpenCV 0.363; makin besar makin ketat.
+        'threshold' => (float) env('FACE_MATCH_THRESHOLD', 0.363),
+    ],
+
 ];

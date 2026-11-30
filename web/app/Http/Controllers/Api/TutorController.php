@@ -433,6 +433,7 @@ class TutorController extends Controller
                     'note' => $att?->note,
                     'source' => $att?->source,
                     'checked_in_at' => $att?->checked_in_at?->toIso8601String(),
+                    'face_score' => $att?->face_score, // kemiripan selfie (absen sendiri), null = tanpa selfie
                 ];
             });
 

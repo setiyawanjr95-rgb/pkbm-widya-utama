@@ -31,6 +31,24 @@ class StudentResource extends Resource
 
     protected static ?int $navigationSort = 1;
 
+    /** Jumlah foto wajah yang menunggu persetujuan. */
+    public static function getNavigationBadge(): ?string
+    {
+        $n = Student::where('face_status', 'pending')->count();
+
+        return $n ? (string) $n : null;
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return 'Foto wajah menunggu persetujuan';
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'warning';
+    }
+
     public static function form(Schema $schema): Schema
     {
         return StudentForm::configure($schema);

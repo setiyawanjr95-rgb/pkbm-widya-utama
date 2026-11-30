@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\FacePhotoController;
 use App\Http\Controllers\H5pPlayerController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\SubmissionDownloadController;
@@ -22,6 +23,12 @@ Route::controller(SiteController::class)->name('site.')->group(function () {
 Route::get('/admin/submissions/{submission}/download', SubmissionDownloadController::class)
     ->middleware('auth')
     ->name('submissions.download');
+
+// Foto wajah warga belajar (acuan & selfie absen), khusus admin/tutor
+Route::middleware('auth')->controller(FacePhotoController::class)->group(function () {
+    Route::get('/admin/faces/{student}', 'reference')->name('faces.reference');
+    Route::get('/admin/attendance-selfies/{attendance}', 'selfie')->name('faces.selfie');
+});
 
 // Pemutar materi H5P untuk app (WebView / iframe)
 Route::get('/h5p/{material}', H5pPlayerController::class)->name('h5p.player');

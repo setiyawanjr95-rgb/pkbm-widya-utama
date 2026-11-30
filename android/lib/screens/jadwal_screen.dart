@@ -7,7 +7,9 @@ import '../core/theme.dart';
 import '../data/repository.dart';
 import '../models/models.dart';
 import '../widgets/common.dart';
+import '../widgets/selfie.dart';
 import 'rekap_absen_screen.dart';
+import 'verifikasi_wajah_screen.dart';
 
 /// Label & warna status absen, dipakai di daftar jadwal dan rekap.
 const _statusLabel = {'hadir': 'Hadir', 'izin': 'Izin', 'sakit': 'Sakit', 'alpa': 'Alpa'};
@@ -36,14 +38,72 @@ class _JadwalScreenState extends State<JadwalScreen> {
     await _future;
   }
 
+  bool _checkingIn = false;
+
+  /// Absen hadir: wajah harus sudah disetujui admin, lalu selfie dicocokkan di server.
   Future<void> _checkIn(Schedule s) async {
+    if (_checkingIn) return;
+    setState(() => _checkingIn = true);
     try {
-      await AppConfig.repository.attend(s.id, 'hadir');
+      final me = await AppConfig.repository.currentStudent();
       if (!mounted) return;
-      showSnack(context, 'Absen hadir tercatat. Selamat belajar!');
+      if (!me.faceApproved) {
+        await _needFace(me);
+        return;
+      }
+      final selfie = await takeSelfie();
+      if (selfie == null || !mounted) return;
+      showSnack(context, 'Mencocokkan wajah...');
+      await AppConfig.repository.attend(s.id, 'hadir', selfie: selfie);
+      if (!mounted) return;
+      showSnack(context, 'Wajah cocok, absen hadir tercatat. Selamat belajar!');
       _reload();
     } catch (e) {
-      if (mounted) showSnack(context, '$e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      final retry = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          icon: const Icon(Icons.face_retouching_off_rounded, color: AppColors.danger, size: 36),
+          title: const Text('Absen belum tercatat'),
+          content: Text('$e'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Tutup')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Coba lagi')),
+          ],
+        ),
+      );
+      if (retry == true && mounted) {
+        setState(() => _checkingIn = false);
+        return _checkIn(s);
+      }
+    } finally {
+      if (mounted) setState(() => _checkingIn = false);
+    }
+  }
+
+  Future<void> _needFace(Student me) async {
+    final pending = me.faceStatus == 'pending';
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        icon: Icon(pending ? Icons.hourglass_top_rounded : Icons.face_rounded, size: 36),
+        title: Text(pending ? 'Menunggu persetujuan admin' : 'Daftarkan wajah dulu'),
+        content: Text(pending
+            ? 'Foto wajah kamu sedang diperiksa admin. Sementara itu, minta tutor mengisi absen kamu.'
+            : me.faceStatus == 'rejected'
+                ? 'Foto wajah kamu ditolak (${me.faceNote ?? '-'}). Kirim foto baru supaya bisa absen hadir.'
+                : 'Absen hadir wajib verifikasi wajah. Daftarkan wajah kamu sekali, lalu tunggu persetujuan admin.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Tutup')),
+          if (!pending)
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Daftarkan wajah')),
+        ],
+      ),
+    );
+    if (go == true && mounted) {
+      await Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const VerifikasiWajahScreen()));
     }
   }
 
@@ -194,7 +254,7 @@ class _TodayCard extends StatelessWidget {
               child: FilledButton.icon(
                 onPressed: onCheckIn,
                 icon: const Icon(Icons.check_circle_rounded),
-                label: const Text('Hadir sekarang'),
+                label: const Text('Hadir sekarang (selfie)'),
               ),
             ),
           ],

@@ -36,6 +36,12 @@ class Student {
   final String phone;
   final String address;
 
+  /// none / pending / approved / rejected. Absen hadir butuh approved.
+  final String faceStatus;
+
+  /// Alasan dari admin kalau foto wajah ditolak.
+  final String? faceNote;
+
   const Student({
     required this.name,
     required this.nisn,
@@ -44,7 +50,11 @@ class Student {
     required this.email,
     required this.phone,
     required this.address,
+    this.faceStatus = 'none',
+    this.faceNote,
   });
+
+  bool get faceApproved => faceStatus == 'approved';
 
   factory Student.fromJson(Map<String, dynamic> j) => Student(
         name: j['name'] ?? '',
@@ -54,6 +64,8 @@ class Student {
         email: j['email'] ?? '',
         phone: j['phone'] ?? '',
         address: j['address'] ?? '',
+        faceStatus: j['face_status'] ?? 'none',
+        faceNote: j['face_note'],
       );
 }
 

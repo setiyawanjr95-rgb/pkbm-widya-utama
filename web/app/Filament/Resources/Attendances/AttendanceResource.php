@@ -24,6 +24,7 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\HtmlString;
 use UnitEnum;
 
 class AttendanceResource extends Resource
@@ -81,6 +82,8 @@ class AttendanceResource extends Resource
                 TextColumn::make('status')->label('Status')->badge()
                     ->formatStateUsing(fn (string $state) => Attendance::STATUSES[$state] ?? $state)
                     ->color(fn (string $state) => Attendance::COLORS[$state] ?? 'gray'),
+                TextColumn::make('face_score')->label('Wajah')->badge()->placeholder('-')
+                    ->formatStateUsing(fn ($state) => 'Cocok '.round($state * 100).'%')->color('success'),
                 TextColumn::make('note')->label('Keterangan')->limit(40)->placeholder('-'),
                 TextColumn::make('checked_in_at')->label('Waktu absen')->dateTime('d M H:i')->placeholder('-')
                     ->description(fn (Attendance $r) => $r->source === 'admin' ? 'oleh admin' : 'dari app'),
@@ -105,6 +108,15 @@ class AttendanceResource extends Resource
                         fn ($s) => $s->whereYear('date', substr($m, 0, 4))->whereMonth('date', substr($m, 5, 2))))),
             ])
             ->recordActions([
+                Action::make('selfie')->label('Selfie')->icon(Heroicon::OutlinedCamera)->color('gray')
+                    ->visible(fn (Attendance $r) => $r->selfie_path !== null)
+                    ->modalHeading(fn (Attendance $r) => 'Selfie absen '.$r->student->user->name)
+                    ->modalDescription(fn (Attendance $r) => 'Kemiripan dengan foto acuan: '.round(($r->face_score ?? 0) * 100).'%')
+                    ->modalContent(fn (Attendance $r) => new HtmlString('<div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">'
+                        .'<figure><img src="'.e(route('faces.selfie', $r)).'" style="max-height:320px;border-radius:12px" alt="Selfie"><figcaption style="text-align:center;font-size:12px">Selfie absen</figcaption></figure>'
+                        .($r->student->face_photo_path ? '<figure><img src="'.e(route('faces.reference', $r->student)).'" style="max-height:320px;border-radius:12px" alt="Acuan"><figcaption style="text-align:center;font-size:12px">Foto acuan</figcaption></figure>' : '')
+                        .'</div>'))
+                    ->modalSubmitAction(false)->modalCancelActionLabel('Tutup'),
                 Action::make('proof')->label('Bukti')->icon(Heroicon::OutlinedPaperClip)
                     ->visible(fn (Attendance $r) => $r->proof_path !== null)
                     ->action(fn (Attendance $r) => Storage::disk('local')->download($r->proof_path)),

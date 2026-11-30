@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/build_info.dart';
+import 'verifikasi_wajah_screen.dart';
 import '../core/updater.dart';
 import '../core/branding.dart';
 import '../core/theme.dart';
@@ -85,6 +86,8 @@ class ProfilScreen extends StatelessWidget {
                         () => push(DataPribadiScreen(student: s))),
                     _item(Icons.history_edu_rounded, 'Riwayat Belajar',
                         () => push(const NilaiScreen())),
+                    _item(Icons.face_rounded, 'Verifikasi Wajah',
+                        () => push(const VerifikasiWajahScreen())),
                     _item(Icons.lock_outline_rounded, 'Ubah Password',
                         () => push(const UbahPasswordScreen())),
                     _item(Icons.notifications_none_rounded, 'Pengaturan Notifikasi',

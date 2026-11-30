@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['schedule_id', 'student_id', 'status', 'note', 'proof_path', 'checked_in_at', 'source'])]
+#[Fillable(['schedule_id', 'student_id', 'status', 'note', 'proof_path', 'selfie_path', 'face_score', 'checked_in_at', 'source'])]
 class Attendance extends Model
 {
     public const STATUSES = ['hadir' => 'Hadir', 'izin' => 'Izin', 'sakit' => 'Sakit', 'alpa' => 'Alpa'];
@@ -15,7 +15,7 @@ class Attendance extends Model
 
     protected function casts(): array
     {
-        return ['checked_in_at' => 'datetime'];
+        return ['checked_in_at' => 'datetime', 'face_score' => 'float'];
     }
 
     public function schedule(): BelongsTo

@@ -382,6 +382,7 @@ class _AbsenScreenState extends State<AbsenScreen> {
                         'NISN ${r.nisn}',
                         if (r.source == 'app' && r.checkedInAt != null)
                           'absen sendiri ${r.checkedInAt!.hour.toString().padLeft(2, '0')}:${r.checkedInAt!.minute.toString().padLeft(2, '0')}',
+                        if (r.faceScore != null) 'wajah cocok ${(r.faceScore! * 100).round()}%',
                       ].join(' · '),
                       style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
                     ),

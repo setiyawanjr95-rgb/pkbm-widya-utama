@@ -32,7 +32,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/assignments/{assignment}/submit', 'submitAssignment');
         Route::get('/grades', 'grades');
         Route::get('/schedules', 'schedules');
-        Route::post('/schedules/{schedule}/attendance', 'attend');
+        Route::post('/schedules/{schedule}/attendance', 'attend')->middleware('throttle:20,1');
+        Route::post('/face', 'enrollFace')->middleware('throttle:10,1');
         Route::get('/attendance-recap', 'attendanceRecap');
         Route::get('/announcements', 'announcements');
         Route::get('/notifications', 'notifications');

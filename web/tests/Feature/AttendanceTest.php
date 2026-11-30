@@ -14,6 +14,7 @@ use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -33,6 +34,12 @@ class AttendanceTest extends TestCase
         Carbon::setTestNow('2026-11-30 08:10:00');
         $this->course = Course::where('name', 'Matematika')->first();
         $this->token = $this->postJson('/api/login', ['username' => '1234567890', 'password' => 'siswa123'])->json('token');
+
+        // Wajah warga belajar sudah disetujui, service wajah dipalsukan: selfie selalu cocok.
+        Storage::fake('local');
+        $face = array_pad([1.0], 128, 0.0);
+        Student::where('nisn', '1234567890')->first()->update(['face_status' => 'approved', 'face_embedding' => $face]);
+        Http::fake(['*/embed' => Http::response(['faces' => 1, 'embedding' => $face])]);
     }
 
     private function schedule(string $date, string $start, string $end): Schedule
@@ -43,6 +50,10 @@ class AttendanceTest extends TestCase
 
     private function attend(Schedule $s, array $data)
     {
+        if (($data['status'] ?? null) === 'hadir') {
+            $data['selfie'] ??= UploadedFile::fake()->create('selfie.jpg', 80, 'image/jpeg');
+        }
+
         return $this->withToken($this->token)->post("/api/schedules/{$s->id}/attendance", $data, ['Accept' => 'application/json']);
     }
 

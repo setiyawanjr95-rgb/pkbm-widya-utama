@@ -31,7 +31,12 @@ abstract class Repository {
   Future<List<Schedule>> schedules();
 
   /// Absen: status hadir/izin/sakit; izin/sakit wajib [note], [proof] foto/PDF surat opsional.
-  Future<Schedule> attend(int scheduleId, String status, {String? note, PlatformFile? proof});
+  /// Hadir wajib [selfie] yang cocok dengan wajah acuan (lihat [enrollFace]).
+  Future<Schedule> attend(int scheduleId, String status,
+      {String? note, PlatformFile? proof, PlatformFile? selfie});
+
+  /// Daftar wajah acuan (selfie + persetujuan), status jadi pending sampai disetujui admin.
+  Future<Student> enrollFace(PlatformFile photo);
 
   /// Rekap kehadiran per mapel satu semester; [semester] null = semester berjalan.
   Future<AttendanceRecap> attendanceRecap({String? semester});
@@ -117,7 +122,10 @@ class MockRepository implements Repository {
   @override
   Future<List<Schedule>> schedules() => _delay(MockData.schedules);
   @override
-  Future<Schedule> attend(int scheduleId, String status, {String? note, PlatformFile? proof}) {
+  Future<Student> enrollFace(PlatformFile photo) => _delay(MockData.student);
+  @override
+  Future<Schedule> attend(int scheduleId, String status,
+      {String? note, PlatformFile? proof, PlatformFile? selfie}) {
     final s = MockData.schedules.firstWhere((e) => e.id == scheduleId);
     return _delay(Schedule(
         id: s.id, date: s.date, courseName: s.courseName, time: s.time, tutor: s.tutor,
@@ -314,12 +322,30 @@ class ApiRepository implements Repository {
   Future<List<Schedule>> schedules() => _list('/schedules', Schedule.fromJson);
 
   @override
-  Future<Schedule> attend(int scheduleId, String status, {String? note, PlatformFile? proof}) async {
+  Future<Student> enrollFace(PlatformFile photo) async {
+    final req = http.MultipartRequest('POST', Uri.parse('$baseUrl/face'))
+      ..headers.addAll(await _headers())
+      ..fields['consent'] = '1'
+      ..files.add(await _multipart('photo', photo));
+    final http.Response res;
+    try {
+      res = await http.Response.fromStream(await req.send().timeout(const Duration(minutes: 2)));
+    } on Exception {
+      throw 'Tidak bisa terhubung ke server, periksa koneksi internet';
+    }
+    if (res.statusCode >= 400) await _fail(res, 'Gagal mengirim foto wajah');
+    return Student.fromJson(jsonDecode(res.body)['data']);
+  }
+
+  @override
+  Future<Schedule> attend(int scheduleId, String status,
+      {String? note, PlatformFile? proof, PlatformFile? selfie}) async {
     final req = http.MultipartRequest('POST', Uri.parse('$baseUrl/schedules/$scheduleId/attendance'))
       ..headers.addAll(await _headers())
       ..fields['status'] = status;
     if (note != null && note.trim().isNotEmpty) req.fields['note'] = note.trim();
     if (proof != null) req.files.add(await _multipart('proof', proof));
+    if (selfie != null) req.files.add(await _multipart('selfie', selfie));
     final http.Response res;
     try {
       res = await http.Response.fromStream(await req.send().timeout(const Duration(minutes: 2)));
