@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/branding.dart';
 import '../core/theme.dart';
+import '../core/updater.dart';
 import '../data/repository.dart';
 import '../widgets/common.dart';
 import 'home_shell.dart';
@@ -39,6 +40,8 @@ class _SplashScreenState extends State<SplashScreen> {
           ? const LoginScreen()
           : (tutor ? const TutorShell() : const HomeShell()),
     ));
+    // Tawarkan update APK kalau server punya build yang lebih baru
+    AppUpdater.checkOnStartup();
   }
 
   @override

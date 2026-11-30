@@ -32,17 +32,36 @@ cp -r "$TMP/android/tool" "$APP/tool"
 cp -r "$TMP/android/android/app/src/main/res" "$APP/android/app/src/main/res"   # ikon bawaan repo
 cp "$TMP/android/pubspec.yaml" "$APP/pubspec.yaml"
 cp "$TMP/android/android/app/src/main/AndroidManifest.xml" "$APP/android/app/src/main/AndroidManifest.xml"
+cp "$TMP/android/android/app/build.gradle.kts" "$APP/android/app/build.gradle.kts"   # desugaring untuk ota_update
 
 # Nama, warna & ikon (dari logo) sesuai Pengaturan Website > Aplikasi di panel admin
 . /etc/profile.d/flutter.sh
 python3 "$TMP/deploy/apply-branding.py" "$APP" "${API_URL:-https://pkbm.netwarga.my.id/api}" \
   || echo "Peringatan: branding dari panel gagal dipasang, build pakai tampilan bawaan"
 
+# Nomor build naik tiap build (menit sejak epoch): dipakai app untuk cek update (lib/core/updater.dart)
+BUILD=$(( $(date +%s) / 60 ))
+VERSION_LABEL="$(TZ=Asia/Jakarta date '+%-d-%-m-%Y %H:%M')"
+sed -i "s/^version: .*/version: 1.0.$BUILD+$BUILD/" "$APP/pubspec.yaml"
+cat > "$APP/lib/core/build_info.dart" <<INFO
+// Ditulis otomatis oleh deploy/update-apk.sh
+const appBuild = $BUILD;
+const appVersion = '$VERSION_LABEL';
+INFO
+echo "Build nomor $BUILD ($VERSION_LABEL)"
+
 # 1) APK Android
 if [ "${ONLY_WEB:-0}" != 1 ]; then
   /usr/local/bin/build-pkbm
   # Link publik (Cloudflare) memakai nama tetap, arahkan ke build terbaru
   ln -sf "$(readlink $DIST/pkbm-widya-utama-terbaru.apk)" $DIST/pkbm-widya-utama.apk
+  # Info versi untuk update dari dalam app (dibaca https://apk-pkbm.netwarga.my.id/version.json)
+  APK_FILE="$(readlink $DIST/pkbm-widya-utama-terbaru.apk)"
+  SHA="$(sha256sum "$DIST/$APK_FILE" | cut -d' ' -f1)"
+  printf '{"build": %s, "version": "%s", "apk": "%s", "sha256": "%s"}\n' \
+    "$BUILD" "$VERSION_LABEL" "$APK_FILE" "$SHA" > "$DIST/version.json.baru"
+  mv "$DIST/version.json.baru" "$DIST/version.json"
+  cat "$DIST/version.json"
 fi
 # Matikan Gradle/Kotlin daemon sisa build APK (memakan ±3 GB RAM) sebelum build web
 (cd "$APP/android" && ./gradlew --stop </dev/null >/dev/null 2>&1) || true

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/build_info.dart';
+import '../core/updater.dart';
 import '../core/branding.dart';
 import '../core/theme.dart';
 import '../data/repository.dart';
@@ -89,11 +91,13 @@ class ProfilScreen extends StatelessWidget {
                         () => push(const PengaturanNotifikasiScreen())),
                     _item(Icons.help_outline_rounded, 'Bantuan',
                         () => contactAdmin(context)),
+                    _item(Icons.system_update_rounded, 'Cek Pembaruan',
+                        () => AppUpdater.checkManually(context)),
                     _item(Icons.info_outline_rounded, 'Tentang Aplikasi', () {
                       showAboutDialog(
                         context: context,
                         applicationName: Branding.instance.name,
-                        applicationVersion: '1.0.0',
+                        applicationVersion: appVersion,
                         applicationIcon: const PkbmLogo(size: 48),
                         children: [
                           Text('Aplikasi pembelajaran online untuk warga belajar ${Branding.instance.name}.')

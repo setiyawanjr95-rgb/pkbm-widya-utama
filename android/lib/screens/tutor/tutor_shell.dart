@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/build_info.dart';
+import '../../core/updater.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../data/repository.dart';
@@ -337,6 +339,14 @@ class TutorProfilScreen extends StatelessWidget {
                     title: const Text('Bantuan', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                     trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
                     onTap: () => contactAdmin(context),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.system_update_rounded, color: AppColors.text),
+                    title: const Text('Cek Pembaruan',
+                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                    subtitle: const Text('Versi $appVersion', style: TextStyle(fontSize: 12)),
+                    trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+                    onTap: () => AppUpdater.checkManually(context),
                   ),
                 ],
               ),
