@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/exam_models.dart';
 import '../models/models.dart';
+import '../models/report_models.dart';
 import 'mock_data.dart';
 import 'tutor_api.dart';
 
@@ -41,6 +42,9 @@ abstract class Repository {
 
   /// Rekap kehadiran per mapel satu semester; [semester] null = semester berjalan.
   Future<AttendanceRecap> attendanceRecap({String? semester});
+
+  /// Rapor: nilai akhir per mapel satu semester; [semester] null = semester berjalan.
+  Future<ReportCardData> reportCard({String? semester});
   Future<List<Announcement>> announcements();
   Future<List<AppNotification>> notifications();
   Future<void> markNotificationsRead();
@@ -155,6 +159,18 @@ class MockRepository implements Repository {
               courseName: 'Matematika',
               counts: AttendanceCounts(hadir: 8, izin: 1, alpa: 1, total: 10, percent: 80)),
         ],
+      ));
+  @override
+  Future<ReportCardData> reportCard({String? semester}) => _delay(const ReportCardData(
+        semester: SemesterInfo(key: '2026-1', label: '2026/2027 Ganjil'),
+        semesters: [SemesterInfo(key: '2026-1', label: '2026/2027 Ganjil')],
+        courses: [
+          ReportCourse(
+              courseId: 1, courseName: 'Matematika', kkm: 70, weightTugas: 30, weightKuis: 20,
+              weightUjian: 50, tugas: 85, kuis: 70, ujian: 90, finalScore: 85, predicate: 'B',
+              predicateLabel: 'Baik'),
+        ],
+        average: 85,
       ));
   @override
   Future<List<Announcement>> announcements() => _delay(MockData.announcements);
@@ -410,6 +426,9 @@ class ApiRepository implements Repository {
   @override
   Future<AttendanceRecap> attendanceRecap({String? semester}) async => AttendanceRecap.fromJson(
       await _get('/attendance-recap${semester == null ? '' : '?semester=${Uri.encodeQueryComponent(semester)}'}'));
+  @override
+  Future<ReportCardData> reportCard({String? semester}) async => ReportCardData.fromJson(
+      await _get('/report-card${semester == null ? '' : '?semester=${Uri.encodeQueryComponent(semester)}'}'));
   @override
   Future<List<Announcement>> announcements() =>
       _list('/announcements', Announcement.fromJson);

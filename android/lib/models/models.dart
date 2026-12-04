@@ -253,11 +253,12 @@ class Grade {
         color: colorFromKey(j['color']),
       );
 
+  /// Sama dengan skala rapor (KKM bawaan 70): A >= 90, B >= 80, C >= 70, D di bawahnya.
   String get predicate {
-    if (score >= 85) return 'Sangat Baik';
-    if (score >= 70) return 'Baik';
-    if (score >= 60) return 'Cukup';
-    return 'Perlu Bimbingan';
+    if (score >= 90) return 'Sangat baik';
+    if (score >= 80) return 'Baik';
+    if (score >= 70) return 'Cukup';
+    return 'Perlu bimbingan';
   }
 }
 

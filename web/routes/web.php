@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\FacePhotoController;
 use App\Http\Controllers\H5pPlayerController;
+use App\Http\Controllers\ReportCardPrintController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\SubmissionDownloadController;
 use Illuminate\Support\Facades\Route;
@@ -25,6 +26,8 @@ Route::get('/admin/submissions/{submission}/download', SubmissionDownloadControl
     ->name('submissions.download');
 
 // Foto wajah warga belajar (acuan & selfie absen), khusus admin/tutor
+Route::get('/admin/rapor/cetak', ReportCardPrintController::class)->middleware('auth')->name('report-cards.print');
+
 Route::middleware('auth')->controller(FacePhotoController::class)->group(function () {
     Route::get('/admin/faces/{student}', 'reference')->name('faces.reference');
     Route::get('/admin/attendance-selfies/{attendance}', 'selfie')->name('faces.selfie');

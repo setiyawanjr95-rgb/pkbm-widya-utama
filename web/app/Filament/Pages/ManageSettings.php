@@ -113,6 +113,14 @@ class ManageSettings extends Page
                         TextInput::make('app_short_name')->label('Nama pendek di bawah ikon HP')->required()->maxLength(20)
                             ->helperText('Maks. 12 karakter biar tidak terpotong di layar HP.'),
                     ]),
+                    Tab::make('Rapor')->icon(Heroicon::OutlinedAcademicCap)->columns(2)->schema([
+                        TextInput::make('report_place')->label('Tempat tanda tangan rapor')->placeholder('Contoh: Lampung Timur'),
+                        TextInput::make('head_nip')->label('NIP kepala PKBM')->placeholder('Kosongkan kalau tidak ada'),
+                        Section::make()->columnSpanFull()->schema([
+                            Text::make('Nama kepala PKBM ikut tab Profil, logo & alamat ikut tab Identitas & Kontak. '
+                                .'Bobot nilai dan KKM diatur per mapel di menu Mapel.'),
+                        ]),
+                    ]),
                     Tab::make('Pendaftaran')->icon(Heroicon::OutlinedClipboardDocumentCheck)->schema([
                         Toggle::make('registration_open')->label('Formulir pendaftaran online dibuka'),
                         Textarea::make('registration_info')->label('Syarat / berkas yang disiapkan')->rows(4),

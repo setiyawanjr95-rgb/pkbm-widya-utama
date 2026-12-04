@@ -41,6 +41,26 @@ class CourseForm
                         Toggle::make('finished')->label('Sudah selesai')
                             ->helperText('Mapel selesai pindah ke tab "Selesai" di app.'),
                     ]),
+                Section::make('Nilai rapor')
+                    ->description('Nilai akhir = rata-rata Tugas, Kuis, dan Ujian dikali bobot. Jumlah bobot harus 100. '
+                        .'Kalau satu kategori belum ada nilainya, bobotnya dibagi ke kategori lain.')
+                    ->columnSpanFull()
+                    ->columns(4)
+                    ->schema([
+                        TextInput::make('weight_tugas')->label('Bobot Tugas (%)')->numeric()->minValue(0)->maxValue(100)
+                            ->default(30)->required(),
+                        TextInput::make('weight_kuis')->label('Bobot Kuis (%)')->numeric()->minValue(0)->maxValue(100)
+                            ->default(20)->required(),
+                        TextInput::make('weight_ujian')->label('Bobot Ujian (%)')->numeric()->minValue(0)->maxValue(100)
+                            ->default(50)->required()
+                            ->rule(fn (Get $get) => function (string $attribute, $value, \Closure $fail) use ($get) {
+                                if ((int) $get('weight_tugas') + (int) $get('weight_kuis') + (int) $value !== 100) {
+                                    $fail('Jumlah bobot Tugas + Kuis + Ujian harus 100.');
+                                }
+                            }),
+                        TextInput::make('kkm')->label('KKM')->numeric()->minValue(0)->maxValue(100)->default(70)->required()
+                            ->helperText('Di bawah KKM = predikat D.'),
+                    ]),
             ]);
     }
 }

@@ -14,6 +14,7 @@ use App\Models\Student;
 use App\Models\Submission;
 use App\Support\AttendanceRecap;
 use App\Support\FaceVerifier;
+use App\Support\ReportCard;
 use App\Support\Semester;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -351,6 +352,34 @@ class StudentController extends Controller
             'semester' => $semester->toArray(),
             'semesters' => self::semesterOptions(),
             'courses' => $items,
+        ]];
+    }
+
+    /** Rapor sendiri: nilai akhir per mapel satu semester. Query: semester=2026-1 (kosong = semester berjalan). */
+    public function reportCard(Request $request)
+    {
+        $card = ReportCard::forStudent(Semester::fromKey($request->query('semester')), $this->student($request));
+
+        return ['data' => [
+            'semester' => $card['semester']->toArray(),
+            'semesters' => self::semesterOptions(),
+            'courses' => $card['rows']->map(fn (array $r) => [
+                'course_id' => $r['course']->id,
+                'course_name' => $r['course']->name,
+                'icon' => $r['course']->icon,
+                'color' => $r['course']->color,
+                'kkm' => $r['course']->kkm,
+                'weights' => ['tugas' => $r['course']->weight_tugas, 'kuis' => $r['course']->weight_kuis, 'ujian' => $r['course']->weight_ujian],
+                'tugas' => $r['tugas'],
+                'kuis' => $r['kuis'],
+                'ujian' => $r['ujian'],
+                'final' => $r['final'],
+                'predicate' => $r['predicate'],
+                'predicate_label' => $r['predicate'] ? ReportCard::PREDICATES[$r['predicate']] : null,
+            ])->values(),
+            'average' => $card['average'],
+            'attendance' => $card['attendance'],
+            'note' => $card['note'],
         ]];
     }
 

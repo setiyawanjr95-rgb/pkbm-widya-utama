@@ -17,7 +17,7 @@ class Setting extends Model
     protected $keyType = 'string';
 
     /** Naikkan versinya tiap DEFAULTS ditambah, supaya cache lama di server tidak dipakai. */
-    private const CACHE_KEY = 'site_settings_v3';
+    private const CACHE_KEY = 'site_settings_v4';
 
     public const DEFAULTS = [
         'site_name' => 'PKBM Widya Utama',
@@ -37,6 +37,8 @@ class Setting extends Model
         ],
         'head_name' => 'Kepala PKBM',
         'head_photo' => null,
+        'head_nip' => '', // dicetak di tanda tangan rapor
+        'report_place' => '', // kota/tempat di tanda tangan rapor
         'head_message' => 'Selamat datang di PKBM Widya Utama. Kami percaya setiap orang berhak mendapatkan pendidikan, kapan pun dan di usia berapa pun. Mari bergabung dan raih masa depan yang lebih baik bersama kami.',
         'address' => 'Alamat PKBM Widya Utama',
         'phone' => '',

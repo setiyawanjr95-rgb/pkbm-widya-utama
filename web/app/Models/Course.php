@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'paket', 'kelas', 'tutor', 'tutor_id', 'description', 'icon', 'color', 'finished'])]
+#[Fillable(['name', 'paket', 'kelas', 'tutor', 'tutor_id', 'description', 'icon', 'color', 'finished',
+    'weight_tugas', 'weight_kuis', 'weight_ujian', 'kkm'])]
 class Course extends Model
 {
     public const ICONS = [
@@ -21,7 +22,13 @@ class Course extends Model
 
     protected function casts(): array
     {
-        return ['finished' => 'boolean'];
+        return [
+            'finished' => 'boolean',
+            'weight_tugas' => 'integer',
+            'weight_kuis' => 'integer',
+            'weight_ujian' => 'integer',
+            'kkm' => 'integer',
+        ];
     }
 
     protected static function booted(): void

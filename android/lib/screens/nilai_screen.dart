@@ -4,6 +4,7 @@ import '../core/theme.dart';
 import '../data/repository.dart';
 import '../models/models.dart';
 import '../widgets/common.dart';
+import 'rapor_screen.dart';
 
 class NilaiScreen extends StatefulWidget {
   const NilaiScreen({super.key});
@@ -19,7 +20,17 @@ class _NilaiScreenState extends State<NilaiScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Nilai')),
+      appBar: AppBar(
+        title: const Text('Nilai'),
+        actions: [
+          TextButton.icon(
+            onPressed: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const RaporScreen())),
+            icon: const Icon(Icons.school_rounded, color: Colors.white),
+            label: const Text('Rapor', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
       body: Loader<List<Grade>>(
         future: _future,
         builder: (all) {
@@ -86,7 +97,9 @@ class _NilaiScreenState extends State<NilaiScreen> {
                               style: TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
-                                  color: g.score >= 85 ? AppColors.success : AppColors.warning)),
+                                  color: g.score >= 80
+                                      ? AppColors.success
+                                      : (g.score >= 70 ? AppColors.warning : AppColors.danger))),
                         ],
                       ),
                     ],
