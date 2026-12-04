@@ -82,6 +82,8 @@ class ExamResource extends Resource
                         ->helperText('Warga belajar bisa melihat jawaban benar setelah waktu tutup.'),
                     Toggle::make('require_face')->label('Wajib verifikasi wajah saat mulai')
                         ->helperText('Selfie dicocokkan dengan data wajah yang sudah disetujui.'),
+                    Toggle::make('require_materials')->label('Wajib selesaikan semua materi dulu')
+                        ->helperText('Ujian baru bisa dimulai setelah semua materi mapel ini selesai.'),
                     Toggle::make('published')->label('Terbitkan')
                         ->helperText('Ujian baru tampil di app setelah diterbitkan. Warga belajar dapat notifikasi.'),
                 ]),

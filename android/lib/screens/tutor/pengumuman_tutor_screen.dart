@@ -20,7 +20,9 @@ class _PengumumanTutorScreenState extends State<PengumumanTutorScreen> {
 
   Future<void> _reload() async {
     final f = AppConfig.tutor.announcements();
-    setState(() => _future = f);
+    setState(() {
+      _future = f;
+    });
     await f;
   }
 
@@ -62,7 +64,8 @@ class _PengumumanTutorScreenState extends State<PengumumanTutorScreen> {
                 const Padding(
                   padding: EdgeInsets.all(32),
                   child: Center(
-                    child: Text('Belum ada pengumuman.\nPengumuman yang kamu kirim langsung masuk '
+                    child: Text(
+                        'Belum ada pengumuman.\nPengumuman yang kamu kirim langsung masuk '
                         'notifikasi warga belajar di kelas tujuan.',
                         textAlign: TextAlign.center),
                   ),
@@ -75,7 +78,8 @@ class _PengumumanTutorScreenState extends State<PengumumanTutorScreen> {
                       Row(
                         children: [
                           Expanded(
-                            child: Text(a.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                            child: Text(a.title,
+                                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                           ),
                           if (a.canDelete)
                             IconButton(

@@ -14,9 +14,11 @@ use App\Models\Submission;
 use App\Models\User;
 use App\Support\AttendanceRecap;
 use App\Support\H5pPackage;
+use App\Support\LearningProgress;
 use App\Support\Semester;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
@@ -102,9 +104,19 @@ class TutorController extends Controller
 
     public function students(Request $request, int $course)
     {
-        $items = $this->course($request, $course)->students()->with('user:id,name')->get()
-            ->sortBy('user.name')->values()
-            ->map(fn (Student $s) => ['id' => $s->id, 'name' => $s->user->name, 'nisn' => $s->nisn, 'phone' => $s->phone ?? '']);
+        $c = $this->course($request, $course);
+        $total = $c->materials()->count();
+        // Sekalian progres materi tiap warga belajar supaya tutor bisa lihat siapa yang tertinggal.
+        $items = LearningProgress::forCourse($c)->map(fn (array $r) => [
+            'id' => $r['student']->id,
+            'name' => $r['student']->user->name,
+            'nisn' => $r['student']->nisn,
+            'phone' => $r['student']->phone ?? '',
+            'materials_done' => $r['count'],
+            'materials_total' => $total,
+            'progress' => $r['percent'],
+            'last_done_at' => $r['last'] ? Carbon::parse($r['last'])->toIso8601String() : null,
+        ]);
 
         return ['data' => $items];
     }

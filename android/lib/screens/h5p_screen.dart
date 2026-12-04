@@ -23,8 +23,11 @@ class _H5pScreenState extends State<H5pScreen> {
   @override
   void initState() {
     super.initState();
-    // Konten tanpa skor (presentasi, flashcard) tetap dihitung selesai saat dibuka
-    if (!widget.material.done) AppConfig.repository.completeMaterial(widget.material.id).ignore();
+    // Konten tanpa nilai minimal (presentasi, flashcard) dihitung selesai saat dibuka;
+    // yang punya nilai minimal baru selesai kalau skornya cukup.
+    if (!widget.material.done && !widget.material.completesByScore) {
+      AppConfig.repository.completeMaterial(widget.material.id).ignore();
+    }
   }
 
   Future<void> _onMessage(String raw) async {
@@ -42,11 +45,14 @@ class _H5pScreenState extends State<H5pScreen> {
       final r = await AppConfig.repository.submitH5p(widget.material.id, score, max);
       if (!mounted) return;
       setState(() => _best = r.best);
+      final base = r.score < r.best
+          ? 'Skor ${r.score}. Nilai terbaikmu tetap ${r.best}'
+          : 'Skor ${r.score} tersimpan di Nilai';
       showSnack(
           context,
-          r.score < r.best
-              ? 'Skor ${r.score}. Nilai terbaikmu tetap ${r.best}'
-              : 'Skor ${r.score} tersimpan di Nilai');
+          r.minScore == null
+              ? base
+              : (r.passed ? '$base. Materi selesai!' : '$base. Perlu minimal ${r.minScore} supaya selesai'));
     } catch (e) {
       if (mounted) showSnack(context, '$e');
     }

@@ -103,7 +103,9 @@ class _TutorJadwalScreenState extends State<TutorJadwalScreen> {
 
   Future<void> _reload() async {
     final f = AppConfig.tutor.schedules();
-    setState(() => _future = f);
+    setState(() {
+      _future = f;
+    });
     await f;
   }
 
@@ -115,8 +117,8 @@ class _TutorJadwalScreenState extends State<TutorJadwalScreen> {
         automaticallyImplyLeading: false,
         actions: [
           TextButton.icon(
-            onPressed: () => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => const RekapAbsenTutorScreen())),
+            onPressed: () =>
+                Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RekapAbsenTutorScreen())),
             icon: const Icon(Icons.bar_chart_rounded),
             label: const Text('Rekap'),
           ),
@@ -137,7 +139,10 @@ class _TutorJadwalScreenState extends State<TutorJadwalScreen> {
               lastDate = s.date;
               children.add(Padding(
                 padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
-                child: Text(s.isToday ? 'Hari ini · ${shortDate(s.date)}' : '${dayShort(s.date)}, ${shortDate(s.date)}',
+                child: Text(
+                    s.isToday
+                        ? 'Hari ini · ${shortDate(s.date)}'
+                        : '${dayShort(s.date)}, ${shortDate(s.date)}',
                     style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.textMuted)),
               ));
             }
@@ -284,7 +289,9 @@ class _AbsenScreenState extends State<AbsenScreen> {
                     onPressed: _changes.isEmpty || _saving ? null : _save,
                     child: Text(_saving
                         ? 'Menyimpan...'
-                        : (_changes.isEmpty ? 'Tidak ada perubahan' : 'Simpan (${_changes.length} perubahan)')),
+                        : (_changes.isEmpty
+                            ? 'Tidak ada perubahan'
+                            : 'Simpan (${_changes.length} perubahan)')),
                   ),
                 ),
               ),
@@ -423,7 +430,8 @@ class _StatusButton extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  const _StatusButton({required this.label, required this.color, required this.selected, required this.onTap});
+  const _StatusButton(
+      {required this.label, required this.color, required this.selected, required this.onTap});
 
   @override
   Widget build(BuildContext context) {

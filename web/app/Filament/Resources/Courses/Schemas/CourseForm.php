@@ -40,6 +40,8 @@ class CourseForm
                         Textarea::make('description')->label('Deskripsi')->rows(3)->columnSpanFull(),
                         Toggle::make('finished')->label('Sudah selesai')
                             ->helperText('Mapel selesai pindah ke tab "Selesai" di app.'),
+                        Toggle::make('sequential')->label('Materi harus berurutan')
+                            ->helperText('Materi berikutnya terkunci sampai materi sebelumnya selesai (urut sesuai kolom Urutan).'),
                     ]),
                 Section::make('Nilai rapor')
                     ->description('Nilai akhir = rata-rata Tugas, Kuis, dan Ujian dikali bobot. Jumlah bobot harus 100. '

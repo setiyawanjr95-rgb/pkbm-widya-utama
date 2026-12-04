@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['name', 'paket', 'kelas', 'tutor', 'tutor_id', 'description', 'icon', 'color', 'finished',
-    'weight_tugas', 'weight_kuis', 'weight_ujian', 'kkm'])]
+    'weight_tugas', 'weight_kuis', 'weight_ujian', 'kkm', 'sequential'])]
 class Course extends Model
 {
     public const ICONS = [
@@ -24,6 +24,7 @@ class Course extends Model
     {
         return [
             'finished' => 'boolean',
+            'sequential' => 'boolean',
             'weight_tugas' => 'integer',
             'weight_kuis' => 'integer',
             'weight_ujian' => 'integer',

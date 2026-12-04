@@ -10,10 +10,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['course_id', 'title', 'type', 'description', 'file_path', 'file_name', 'file_size', 'url', 'duration_minutes', 'sort', 'h5p_file'])]
+#[Fillable(['course_id', 'title', 'type', 'description', 'file_path', 'file_name', 'file_size', 'url', 'duration_minutes', 'sort', 'h5p_file', 'min_score'])]
 class LearningMaterial extends Model
 {
     public const TYPES = ['pdf' => 'PDF / Dokumen', 'video' => 'Video', 'quiz' => 'Kuis', 'h5p' => 'Interaktif (H5P)'];
+
+    protected function casts(): array
+    {
+        return ['min_score' => 'integer'];
+    }
 
     protected static function booted(): void
     {
@@ -51,6 +56,21 @@ class LearningMaterial extends Model
                 $m->course->students()->pluck('id'), 'materi', 'Materi baru', "{$m->course->name}: {$m->title}",
             );
         });
+    }
+
+    /**
+     * Selesai lewat nilai, bukan tombol "Tandai selesai": kuis selalu, H5P kalau diberi nilai minimal.
+     * H5P tanpa nilai minimal (presentasi, flashcard) tetap selesai saat dibuka.
+     */
+    public function completesByScore(): bool
+    {
+        return $this->type === 'quiz' || ($this->type === 'h5p' && $this->min_score !== null);
+    }
+
+    /** Nilai [$score] cukup untuk dihitung selesai (tanpa nilai minimal = asal dikerjakan). */
+    public function passes(int $score): bool
+    {
+        return $this->min_score === null || $score >= $this->min_score;
     }
 
     public function course(): BelongsTo

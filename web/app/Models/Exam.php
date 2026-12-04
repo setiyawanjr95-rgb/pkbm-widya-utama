@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /** Ujian berwaktu (CBT). Nilai dihitung server, masuk rekap nilai kategori Ujian (percobaan terbaik). */
 #[Fillable(['course_id', 'title', 'description', 'opens_at', 'closes_at', 'duration_minutes', 'max_attempts',
-    'shuffle_questions', 'shuffle_options', 'show_score', 'review_after_close', 'require_face', 'published'])]
+    'shuffle_questions', 'shuffle_options', 'show_score', 'review_after_close', 'require_face', 'require_materials', 'published'])]
 class Exam extends Model
 {
     protected function casts(): array
@@ -25,6 +25,7 @@ class Exam extends Model
             'show_score' => 'boolean',
             'review_after_close' => 'boolean',
             'require_face' => 'boolean',
+            'require_materials' => 'boolean',
             'published' => 'boolean',
         ];
     }

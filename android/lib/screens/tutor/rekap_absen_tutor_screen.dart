@@ -49,7 +49,9 @@ class _RekapAbsenTutorScreenState extends State<RekapAbsenTutorScreen> {
 
   Future<void> _load() async {
     final f = AppConfig.tutor.attendanceRecap(_courseId!, semester: _semester);
-    setState(() => _future = f);
+    setState(() {
+      _future = f;
+    });
     await f;
   }
 
@@ -93,8 +95,7 @@ class _RekapAbsenTutorScreenState extends State<RekapAbsenTutorScreen> {
                           future: _future,
                           builder: (context, snap) {
                             if (snap.hasError) {
-                              return Padding(
-                                  padding: const EdgeInsets.all(24), child: Text('${snap.error}'));
+                              return Padding(padding: const EdgeInsets.all(24), child: Text('${snap.error}'));
                             }
                             if (!snap.hasData) {
                               return const Padding(
@@ -135,8 +136,7 @@ class _RekapAbsenTutorScreenState extends State<RekapAbsenTutorScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        RecapSummaryCard(
-            title: 'Rata-rata kelas', counts: sumCounts(r.students.map((s) => s.counts))),
+        RecapSummaryCard(title: 'Rata-rata kelas', counts: sumCounts(r.students.map((s) => s.counts))),
         const SizedBox(height: 16),
         Text('Warga belajar (${r.students.length})',
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),

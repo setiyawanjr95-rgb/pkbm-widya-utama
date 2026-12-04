@@ -8,8 +8,8 @@ use App\Support\H5pPackage;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
@@ -31,6 +31,10 @@ class LearningMaterialForm
                         Select::make('type')->label('Jenis')->options(LearningMaterial::TYPES)->required()->live()->default('pdf'),
                         TextInput::make('title')->label('Judul')->required()->maxLength(255),
                         TextInput::make('sort')->label('Urutan')->numeric()->default(0),
+                        TextInput::make('min_score')->label('Nilai minimal untuk selesai')->numeric()->minValue(1)->maxValue(100)
+                            ->placeholder('Kosong = selesai asal dikerjakan')
+                            ->helperText('Di bawah nilai ini materi belum dihitung selesai, warga belajar perlu mengulang.')
+                            ->visible(fn (Get $get) => in_array($get('type'), ['quiz', 'h5p'], true)),
                         Textarea::make('description')->label('Deskripsi')->rows(3)->columnSpanFull(),
                     ]),
                 Section::make('File materi')

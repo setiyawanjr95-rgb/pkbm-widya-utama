@@ -76,10 +76,33 @@ class TutorStudent {
   final String nisn;
   final String phone;
 
-  const TutorStudent({required this.id, required this.name, required this.nisn, required this.phone});
+  /// Progres materi mapel ini: jumlah selesai, total, persen.
+  final int materialsDone;
+  final int materialsTotal;
+  final int progress;
+  final DateTime? lastDoneAt;
 
-  factory TutorStudent.fromJson(Map<String, dynamic> j) =>
-      TutorStudent(id: j['id'], name: j['name'] ?? '', nisn: j['nisn'] ?? '', phone: j['phone'] ?? '');
+  const TutorStudent({
+    required this.id,
+    required this.name,
+    required this.nisn,
+    required this.phone,
+    this.materialsDone = 0,
+    this.materialsTotal = 0,
+    this.progress = 0,
+    this.lastDoneAt,
+  });
+
+  factory TutorStudent.fromJson(Map<String, dynamic> j) => TutorStudent(
+        id: j['id'],
+        name: j['name'] ?? '',
+        nisn: j['nisn'] ?? '',
+        phone: j['phone'] ?? '',
+        materialsDone: j['materials_done'] ?? 0,
+        materialsTotal: j['materials_total'] ?? 0,
+        progress: j['progress'] ?? 0,
+        lastDoneAt: DateTime.tryParse('${j['last_done_at'] ?? ''}')?.toLocal(),
+      );
 }
 
 class TutorMaterial {

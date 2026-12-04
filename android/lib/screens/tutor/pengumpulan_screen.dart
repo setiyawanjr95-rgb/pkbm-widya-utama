@@ -25,7 +25,9 @@ class _PengumpulanScreenState extends State<PengumpulanScreen> {
 
   Future<void> _reload() async {
     final f = AppConfig.tutor.submissions(_a.id);
-    setState(() => _future = f);
+    setState(() {
+      _future = f;
+    });
     await f;
   }
 
@@ -67,7 +69,8 @@ class _PengumpulanScreenState extends State<PengumpulanScreen> {
                   Text('${widget.course.name} · ${widget.course.group}',
                       style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
                   Text('Batas ${dateTime(_a.deadline)}${closed ? ' (sudah lewat)' : ''}',
-                      style: TextStyle(color: closed ? AppColors.danger : AppColors.textMuted, fontSize: 12.5)),
+                      style:
+                          TextStyle(color: closed ? AppColors.danger : AppColors.textMuted, fontSize: 12.5)),
                   if (_a.instruction.isNotEmpty) ...[
                     const SizedBox(height: 10),
                     Text(_a.instruction, style: const TextStyle(height: 1.4)),
@@ -200,7 +203,8 @@ class _GradeSheetState extends State<_GradeSheet> {
             controller: _score,
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
-            decoration: const InputDecoration(labelText: 'Nilai (0 - 100)', prefixIcon: Icon(Icons.grade_rounded)),
+            decoration:
+                const InputDecoration(labelText: 'Nilai (0 - 100)', prefixIcon: Icon(Icons.grade_rounded)),
           ),
           const SizedBox(height: 12),
           TextField(

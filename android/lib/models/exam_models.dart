@@ -17,6 +17,9 @@ class ExamInfo {
   final bool requireFace;
   final String status;
   final bool canStart;
+
+  /// Syarat ujian: jumlah materi mapel yang belum selesai (0 = boleh mulai).
+  final int materialsRemaining;
   final int? ongoingAttemptId;
   final int? lastAttemptId;
   final int? score;
@@ -37,6 +40,7 @@ class ExamInfo {
     required this.requireFace,
     required this.status,
     required this.canStart,
+    this.materialsRemaining = 0,
     this.ongoingAttemptId,
     this.lastAttemptId,
     this.score,
@@ -58,6 +62,7 @@ class ExamInfo {
         requireFace: j['require_face'] ?? false,
         status: j['status'] ?? 'ditutup',
         canStart: j['can_start'] ?? false,
+        materialsRemaining: j['materials_remaining'] ?? 0,
         ongoingAttemptId: j['ongoing_attempt_id'],
         lastAttemptId: j['last_attempt_id'],
         score: j['score'],

@@ -9,8 +9,7 @@ import '../models/exam_models.dart';
 import '../widgets/common.dart';
 import '../widgets/selfie.dart';
 
-String _hm(DateTime d) =>
-    '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+String _hm(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 
 String _window(ExamInfo e) => e.opensAt.year == e.closesAt.year &&
         e.opensAt.month == e.closesAt.month &&
@@ -30,7 +29,9 @@ class _UjianListScreenState extends State<UjianListScreen> {
   late Future<List<ExamInfo>> _future = AppConfig.repository.exams();
   bool _busy = false;
 
-  void _reload() => setState(() => _future = AppConfig.repository.exams());
+  void _reload() => setState(() {
+        _future = AppConfig.repository.exams();
+      });
 
   Future<void> _open(ExamInfo e) async {
     if (_busy) return;
@@ -51,12 +52,16 @@ class _UjianListScreenState extends State<UjianListScreen> {
       } else if (e.canReview && e.lastAttemptId != null) {
         await nav.push(MaterialPageRoute(builder: (_) => UjianReviewScreen(attemptId: e.lastAttemptId!)));
       } else {
-        showSnack(context, switch (e.status) {
-          'akan_datang' => 'Ujian dibuka ${dateTime(e.opensAt)}',
-          'ditutup' => 'Ujian sudah ditutup',
-          _ when e.waitingGrading => 'Jawaban esai kamu sedang dinilai tutor',
-          _ => 'Ujian sudah kamu kerjakan',
-        });
+        showSnack(
+            context,
+            switch (e.status) {
+              'dibuka' when e.materialsRemaining > 0 =>
+                'Selesaikan dulu ${e.materialsRemaining} materi ${e.courseName} sebelum mulai ujian',
+              'akan_datang' => 'Ujian dibuka ${dateTime(e.opensAt)}',
+              'ditutup' => 'Ujian sudah ditutup',
+              _ when e.waitingGrading => 'Jawaban esai kamu sedang dinilai tutor',
+              _ => 'Ujian sudah kamu kerjakan',
+            });
         return;
       }
     } catch (err) {
@@ -77,11 +82,13 @@ class _UjianListScreenState extends State<UjianListScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (e.description.isNotEmpty) ...[Text(e.description), const SizedBox(height: 12)],
-              _info(Icons.timer_outlined, 'Waktu ${e.durationMinutes} menit, mulai dihitung saat kamu tekan Mulai'),
+              _info(Icons.timer_outlined,
+                  'Waktu ${e.durationMinutes} menit, mulai dihitung saat kamu tekan Mulai'),
               _info(Icons.help_outline_rounded, '${e.questionCount} soal'),
               _info(Icons.repeat_rounded,
                   'Kesempatan ${e.maxAttempts - e.attemptsUsed} dari ${e.maxAttempts} kali'),
-              _info(Icons.cloud_done_outlined, 'Jawaban tersimpan otomatis. Waktu habis = dikumpulkan otomatis'),
+              _info(Icons.cloud_done_outlined,
+                  'Jawaban tersimpan otomatis. Waktu habis = dikumpulkan otomatis'),
               if (e.requireFace) _info(Icons.face_retouching_natural, 'Wajib selfie verifikasi wajah'),
             ],
           ),
@@ -163,6 +170,11 @@ class _UjianListScreenState extends State<UjianListScreen> {
                 Wrap(spacing: 6, runSpacing: 6, children: [
                   StatusChip(label: label, color: color, icon: icon),
                   if (e.canReview) const StatusChip(label: 'Lihat pembahasan', color: AppColors.purple),
+                  if (e.status == 'dibuka' && e.materialsRemaining > 0)
+                    StatusChip(
+                        label: '${e.materialsRemaining} materi belum selesai',
+                        color: AppColors.warning,
+                        icon: Icons.lock_outline_rounded),
                 ]),
               ],
             ),
@@ -589,8 +601,8 @@ class UjianHasilScreen extends StatelessWidget {
             const SizedBox(height: 32),
             if (result.canReview) ...[
               OutlinedButton(
-                onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(
-                    builder: (_) => UjianReviewScreen(attemptId: result.attemptId))),
+                onPressed: () => Navigator.of(context).pushReplacement(
+                    MaterialPageRoute(builder: (_) => UjianReviewScreen(attemptId: result.attemptId))),
                 child: const Text('Lihat Pembahasan'),
               ),
               const SizedBox(height: 10),
@@ -620,8 +632,7 @@ class UjianReviewScreen extends StatelessWidget {
           children: [
             AppCard(
               child: Row(children: [
-                Expanded(
-                    child: Text(r.result.title, style: const TextStyle(fontWeight: FontWeight.w700))),
+                Expanded(child: Text(r.result.title, style: const TextStyle(fontWeight: FontWeight.w700))),
                 Text(r.result.score == null ? '-' : '${r.result.score}',
                     style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AppColors.primary)),
               ]),

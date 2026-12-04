@@ -14,6 +14,7 @@ use App\Models\Student;
 use App\Models\Submission;
 use App\Support\AttendanceRecap;
 use App\Support\FaceVerifier;
+use App\Support\LearningProgress;
 use App\Support\ReportCard;
 use App\Support\Semester;
 use Illuminate\Http\Request;
@@ -134,7 +135,10 @@ class StudentController extends Controller
         $student = $this->student($request);
         $done = $student->completedMaterials()->pluck('learning_materials.id');
 
-        $materials = $this->course($request, $course)->materials()->withCount('questions')->get()
+        $c = $this->course($request, $course);
+        $materials = $c->materials()->withCount('questions')->get();
+        $locks = LearningProgress::locks($c, $materials, $done);
+        $materials = $materials
             ->map(fn (LearningMaterial $m) => [
                 'id' => $m->id,
                 'course_id' => $m->course_id,
@@ -147,6 +151,11 @@ class StudentController extends Controller
                 'attachment_size' => $m->file_size ? format_bytes($m->file_size) : null,
                 'url' => $m->type === 'video' && $m->url ? $m->url : self::fileUrl($m->file_path),
                 'h5p_url' => $m->hasH5p() ? route('h5p.player', $m) : null,
+                // Mapel berurutan: terkunci sampai materi sebelumnya selesai.
+                'locked' => isset($locks[$m->id]),
+                'lock_reason' => isset($locks[$m->id]) ? "Selesaikan dulu: {$locks[$m->id]}" : null,
+                // Kuis/H5P selesai kalau nilainya >= min_score; PDF/video lewat tombol Tandai selesai.
+                'min_score' => $m->completesByScore() ? $m->min_score : null,
             ]);
 
         return ['data' => $materials];
@@ -156,13 +165,19 @@ class StudentController extends Controller
     {
         $material = LearningMaterial::findOrFail($id);
         $this->course($request, $material->course_id);
+        $blocker = LearningProgress::blockerFor($this->student($request), $material);
+        abort_if($blocker !== null, 423, "Materi ini masih terkunci. Selesaikan dulu: {$blocker}");
 
         return $material;
     }
 
+    /** "Tandai selesai" untuk PDF/video. Kuis & H5P selesai otomatis kalau nilainya cukup. */
     public function completeMaterial(Request $request, int $material)
     {
         $m = $this->material($request, $material);
+        abort_if($m->completesByScore(), 422, $m->min_score
+            ? "Kerjakan dulu, materi ini selesai kalau nilainya minimal {$m->min_score}."
+            : 'Kerjakan dulu, materi ini selesai setelah dikerjakan.');
         $this->student($request)->completedMaterials()->syncWithoutDetaching([$m->id]);
 
         return ['data' => ['done' => true]];
@@ -198,10 +213,15 @@ class StudentController extends Controller
             ['student_id' => $student->id, 'source_type' => LearningMaterial::class, 'source_id' => $m->id],
             ['course_id' => $m->course_id, 'category' => 'Kuis', 'title' => $m->title, 'score' => $score],
         );
-        $student->completedMaterials()->syncWithoutDetaching([$m->id]);
+        $passed = $m->passes($score);
+        if ($passed) {
+            $student->completedMaterials()->syncWithoutDetaching([$m->id]);
+        }
 
         return ['data' => [
             'score' => $score,
+            'passed' => $passed,
+            'min_score' => $m->min_score,
             'correct' => $correct,
             'total' => $questions->count(),
             'answers' => $questions->mapWithKeys(fn ($q) => [$q->id => $q->answer]),
@@ -227,9 +247,12 @@ class StudentController extends Controller
         if (! $grade->exists || $score > $grade->score) {
             $grade->fill(['course_id' => $m->course_id, 'category' => 'Kuis', 'title' => $m->title, 'score' => $score])->save();
         }
-        $student->completedMaterials()->syncWithoutDetaching([$m->id]);
+        $passed = $m->type !== 'h5p' || $m->passes($grade->score);
+        if ($passed) {
+            $student->completedMaterials()->syncWithoutDetaching([$m->id]);
+        }
 
-        return ['data' => ['score' => $score, 'best' => $grade->score]];
+        return ['data' => ['score' => $score, 'best' => $grade->score, 'passed' => $passed, 'min_score' => $m->min_score]];
     }
 
     public function assignments(Request $request)

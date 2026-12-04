@@ -373,13 +373,19 @@ class ApiRepository implements Repository {
     final data = await _post('/materials/$materialId/quiz', {
       for (final e in answers.entries) 'answers[${e.key}]': '${e.value}',
     });
-    return QuizResult(score: data['score'], correct: data['correct'], total: data['total']);
+    return QuizResult(
+        score: data['score'],
+        correct: data['correct'],
+        total: data['total'],
+        passed: data['passed'] ?? true,
+        minScore: data['min_score']);
   }
 
   @override
   Future<H5pResult> submitH5p(int materialId, num score, num max) async {
     final data = await _post('/materials/$materialId/h5p-result', {'score': '$score', 'max': '$max'});
-    return H5pResult(score: data['score'], best: data['best']);
+    return H5pResult(
+        score: data['score'], best: data['best'], passed: data['passed'] ?? true, minScore: data['min_score']);
   }
 
   @override

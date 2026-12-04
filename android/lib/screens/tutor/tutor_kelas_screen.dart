@@ -22,7 +22,9 @@ class _TutorKelasScreenState extends State<TutorKelasScreen> {
 
   Future<void> _reload() async {
     final f = AppConfig.tutor.courses();
-    setState(() => _future = f);
+    setState(() {
+      _future = f;
+    });
     await f;
   }
 
@@ -66,7 +68,8 @@ class _TutorKelasScreenState extends State<TutorKelasScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(c.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                              Text(c.group, style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+                              Text(c.group,
+                                  style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
                               const SizedBox(height: 6),
                               Text(
                                 '${c.totalSiswa} siswa · ${c.totalMateri} materi · ${c.totalTugas} tugas',
@@ -181,7 +184,8 @@ class _TutorCourseScreenState extends State<TutorCourseScreen> {
   }
 
   Widget _empty(String text) => ListView(children: [
-        Padding(padding: const EdgeInsets.all(40), child: Center(child: Text(text, textAlign: TextAlign.center))),
+        Padding(
+            padding: const EdgeInsets.all(40), child: Center(child: Text(text, textAlign: TextAlign.center))),
       ]);
 
   Widget _materialList() => Loader<List<TutorMaterial>>(
@@ -297,6 +301,19 @@ class _TutorCourseScreenState extends State<TutorCourseScreen> {
                               Text(s.name, style: const TextStyle(fontWeight: FontWeight.w700)),
                               Text('NISN ${s.nisn}',
                                   style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+                              if (s.materialsTotal > 0) ...[
+                                const SizedBox(height: 6),
+                                ProgressBar(
+                                    value: s.progress / 100,
+                                    color: s.progress >= 75
+                                        ? AppColors.success
+                                        : (s.progress >= 40 ? AppColors.warning : AppColors.danger)),
+                                const SizedBox(height: 3),
+                                Text(
+                                    'Materi ${s.materialsDone}/${s.materialsTotal} selesai (${s.progress}%)'
+                                    '${s.lastDoneAt == null ? '' : ' · terakhir ${shortDate(s.lastDoneAt!)}'}',
+                                    style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+                              ],
                             ],
                           ),
                         ),
@@ -304,7 +321,8 @@ class _TutorCourseScreenState extends State<TutorCourseScreen> {
                           IconButton(
                             tooltip: 'Hubungi',
                             icon: const Icon(Icons.phone_rounded, color: AppColors.success),
-                            onPressed: () => openLink(context, 'tel:${s.phone.replaceAll(RegExp(r'[^0-9+]'), '')}'),
+                            onPressed: () =>
+                                openLink(context, 'tel:${s.phone.replaceAll(RegExp(r'[^0-9+]'), '')}'),
                           ),
                       ],
                     ),

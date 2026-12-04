@@ -77,7 +77,18 @@ class _KuisScreenState extends State<KuisScreen> {
           Text('Benar ${_result?.correct ?? 0} dari ${_result?.total ?? 0} soal',
               style: const TextStyle(color: AppColors.textMuted)),
           const SizedBox(height: 4),
-          Text(score >= 70 ? 'Mantap, pertahankan!' : 'Ayo coba lagi, kamu pasti bisa!'),
+          if (_result?.minScore != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: StatusChip(
+                label: _result!.passed
+                    ? 'Lulus, materi ini selesai'
+                    : 'Belum selesai: perlu nilai minimal ${_result!.minScore}',
+                color: _result!.passed ? AppColors.success : AppColors.danger,
+                icon: _result!.passed ? Icons.check_circle_rounded : Icons.info_outline_rounded,
+              ),
+            ),
+          Text((_result?.passed ?? true) && score >= 70 ? 'Mantap, pertahankan!' : 'Ayo coba lagi, kamu pasti bisa!'),
           const SizedBox(height: 32),
           ElevatedButton(
             onPressed: () => setState(() {

@@ -20,10 +20,20 @@ class MateriScreen extends StatefulWidget {
 
 class _MateriScreenState extends State<MateriScreen> {
   int _tab = 0;
-  late final Future<List<dynamic>> _future = Future.wait([
-    AppConfig.repository.materials(widget.course.id),
-    AppConfig.repository.assignments(),
-  ]);
+  late Future<List<dynamic>> _future = _load();
+
+  Future<List<dynamic>> _load() => Future.wait([
+        AppConfig.repository.materials(widget.course.id),
+        AppConfig.repository.assignments(),
+      ]);
+
+  /// Setelah materi dibuka/dikerjakan: muat ulang supaya centang & gembok ikut berubah.
+  void _reload() {
+    final next = _load();
+    setState(() {
+      _future = next;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +50,7 @@ class _MateriScreenState extends State<MateriScreen> {
           if (_tab == 0) {
             items = materials
                 .where((m) => m.type != ContentType.quiz && m.type != ContentType.assignment)
-                .map((m) => _MaterialTile(m))
+                .map((m) => _MaterialTile(m, onReturn: _reload))
                 .toList();
           } else if (_tab == 1) {
             items = tasks
@@ -56,7 +66,7 @@ class _MateriScreenState extends State<MateriScreen> {
           } else {
             items = materials
                 .where((m) => m.type == ContentType.quiz)
-                .map((m) => _MaterialTile(m))
+                .map((m) => _MaterialTile(m, onReturn: _reload))
                 .toList();
           }
           return ListView(
@@ -84,8 +94,9 @@ class _MateriScreenState extends State<MateriScreen> {
 
 class _MaterialTile extends StatelessWidget {
   final LearningMaterial m;
+  final VoidCallback onReturn;
 
-  const _MaterialTile(this.m);
+  const _MaterialTile(this.m, {required this.onReturn});
 
   @override
   Widget build(BuildContext context) {
@@ -97,18 +108,25 @@ class _MaterialTile extends StatelessWidget {
       ContentType.assignment => (Icons.assignment_rounded, AppColors.warning),
     };
     return _Tile(
-      icon: icon,
-      color: color,
+      icon: m.locked ? Icons.lock_rounded : icon,
+      color: m.locked ? AppColors.textMuted : color,
       title: m.title,
-      subtitle: m.meta,
+      subtitle: m.locked
+          ? (m.lockReason ?? 'Terkunci')
+          : (m.minScore != null ? '${m.meta} · minimal ${m.minScore}' : m.meta),
       done: m.done,
-      onTap: () => Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => switch (m.type) {
-          ContentType.quiz => KuisScreen(material: m),
-          ContentType.h5p when m.h5pUrl != null => H5pScreen(material: m),
-          _ => DetailMateriScreen(material: m),
-        },
-      )),
+      locked: m.locked,
+      onTap: () async {
+        if (m.locked) return showSnack(context, m.lockReason ?? 'Materi ini masih terkunci');
+        await Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => switch (m.type) {
+            ContentType.quiz => KuisScreen(material: m),
+            ContentType.h5p when m.h5pUrl != null => H5pScreen(material: m),
+            _ => DetailMateriScreen(material: m),
+          },
+        ));
+        onReturn();
+      },
     );
   }
 }
@@ -119,6 +137,7 @@ class _Tile extends StatelessWidget {
   final String title;
   final String subtitle;
   final bool done;
+  final bool locked;
   final VoidCallback onTap;
 
   const _Tile({
@@ -127,6 +146,7 @@ class _Tile extends StatelessWidget {
     required this.title,
     required this.subtitle,
     this.done = false,
+    this.locked = false,
     required this.onTap,
   });
 
@@ -152,7 +172,9 @@ class _Tile extends StatelessWidget {
           ),
           done
               ? const Icon(Icons.check_circle_rounded, color: AppColors.success)
-              : const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+              : locked
+                  ? const Icon(Icons.lock_outline_rounded, color: AppColors.textMuted)
+                  : const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
         ],
       ),
     );
@@ -170,12 +192,22 @@ class DetailMateriScreen extends StatefulWidget {
 
 class _DetailMateriScreenState extends State<DetailMateriScreen> {
   LearningMaterial get material => widget.material;
+  late bool _done = material.done;
+  bool _saving = false;
 
-  @override
-  void initState() {
-    super.initState();
-    // Membuka materi dihitung sebagai selesai untuk progress belajar.
-    if (!material.done) AppConfig.repository.completeMaterial(material.id).ignore();
+  /// PDF/video dihitung selesai setelah warga belajar menandai sendiri (bukan sekadar dibuka).
+  Future<void> _markDone() async {
+    setState(() => _saving = true);
+    try {
+      await AppConfig.repository.completeMaterial(material.id);
+      if (!mounted) return;
+      setState(() => _done = true);
+      showSnack(context, 'Materi ditandai selesai');
+    } catch (e) {
+      if (mounted) showSnack(context, '$e');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   @override
@@ -227,6 +259,18 @@ class _DetailMateriScreenState extends State<DetailMateriScreen> {
               label: const Text('Latihan interaktif'),
             ),
           ],
+          const SizedBox(height: 10),
+          if (!material.completesByScore)
+            _done
+                ? const Align(
+                    alignment: Alignment.centerLeft,
+                    child: StatusChip(
+                        label: 'Sudah selesai', color: AppColors.success, icon: Icons.check_circle_rounded))
+                : OutlinedButton.icon(
+                    onPressed: _saving ? null : _markDone,
+                    icon: const Icon(Icons.check_rounded),
+                    label: Text(_saving ? 'Menyimpan...' : 'Tandai selesai'),
+                  ),
           const SizedBox(height: 24),
           const Text('Deskripsi',
               style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),

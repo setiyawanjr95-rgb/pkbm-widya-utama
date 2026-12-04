@@ -8,6 +8,7 @@ use App\Models\ExamAttempt;
 use App\Models\ExamQuestion;
 use App\Models\Student;
 use App\Support\FaceVerifier;
+use App\Support\LearningProgress;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -51,14 +52,15 @@ class ExamController extends Controller
             ->with(['course:id,name', 'attempts' => fn ($q) => $q->where('student_id', $student->id)->latest('id')])
             ->withCount('questions')
             ->orderByDesc('opens_at')->get()
-            ->map(fn (Exam $e) => $this->present($e));
+            ->map(fn (Exam $e) => $this->present($e, $student));
 
         return ['data' => $exams];
     }
 
-    private function present(Exam $e): array
+    private function present(Exam $e, Student $student): array
     {
         $now = now();
+        $remaining = $e->require_materials ? LearningProgress::remainingFor($student, $e) : 0;
         $attempts = $e->attempts;
         $ongoing = $attempts->first(fn (ExamAttempt $a) => ! $a->isFinished());
         $finished = $attempts->filter(fn (ExamAttempt $a) => $a->isFinished());
@@ -86,7 +88,9 @@ class ExamController extends Controller
                 $attempts->count() >= $e->max_attempts => 'selesai',
                 default => 'dibuka',
             },
-            'can_start' => $ongoing === null && $e->isOpen($now) && $attempts->count() < $e->max_attempts,
+            'can_start' => $ongoing === null && $e->isOpen($now) && $attempts->count() < $e->max_attempts && $remaining === 0,
+            // Syarat ujian: semua materi mapel harus selesai dulu.
+            'materials_remaining' => $remaining,
             'ongoing_attempt_id' => $ongoing?->id,
             'last_attempt_id' => $last?->id,
             // Nilai: null kalau disembunyikan atau esai belum dinilai.
@@ -110,6 +114,9 @@ class ExamController extends Controller
         abort_unless($e->isOpen(), 422, $e->hasClosed() ? 'Ujian sudah ditutup.'
             : 'Ujian dibuka '.$e->opens_at->translatedFormat('d M Y H:i').'.');
         abort_if($e->questions->isEmpty(), 422, 'Soal ujian belum tersedia.');
+        if ($e->require_materials && ($left = LearningProgress::remainingFor($student, $e)) > 0) {
+            abort(422, "Selesaikan dulu semua materi {$e->course->name} ({$left} materi lagi) sebelum mulai ujian.");
+        }
         $request->validate(['selfie' => ['nullable', 'file', 'max:8192', 'mimes:jpg,jpeg,png,webp']]);
         $faceScore = $e->require_face
             ? $faces->verifyStudent($student, $request->file('selfie'), 'mulai ujian', 'Hubungi tutor.')

@@ -122,6 +122,13 @@ class LearningMaterial {
   /// Halaman pemutar konten interaktif H5P, null kalau materi tidak punya H5P.
   final String? h5pUrl;
 
+  /// Mapel berurutan: terkunci sampai materi sebelumnya selesai.
+  final bool locked;
+  final String? lockReason;
+
+  /// Kuis/H5P: nilai minimal supaya dihitung selesai (null = asal dikerjakan).
+  final int? minScore;
+
   const LearningMaterial({
     required this.id,
     required this.courseId,
@@ -134,7 +141,13 @@ class LearningMaterial {
     this.attachmentSize,
     this.url,
     this.h5pUrl,
+    this.locked = false,
+    this.lockReason,
+    this.minScore,
   });
+
+  /// PDF/video (dan H5P tanpa nilai minimal) selesai lewat tombol "Tandai selesai".
+  bool get completesByScore => type == ContentType.quiz || (type == ContentType.h5p && minScore != null);
 
   factory LearningMaterial.fromJson(Map<String, dynamic> j) => LearningMaterial(
         id: j['id'],
@@ -149,14 +162,19 @@ class LearningMaterial {
         attachmentSize: j['attachment_size'],
         url: j['url'],
         h5pUrl: j['h5p_url'],
+        locked: j['locked'] ?? false,
+        lockReason: j['lock_reason'],
+        minScore: j['min_score'],
       );
 }
 
 class H5pResult {
   final int score;
   final int best;
+  final bool passed;
+  final int? minScore;
 
-  const H5pResult({required this.score, required this.best});
+  const H5pResult({required this.score, required this.best, this.passed = true, this.minScore});
 }
 
 class QuizQuestion {
@@ -179,7 +197,12 @@ class QuizResult {
   final int correct;
   final int total;
 
-  const QuizResult({required this.score, required this.correct, required this.total});
+  /// Nilai mencapai nilai minimal (materi dihitung selesai).
+  final bool passed;
+  final int? minScore;
+
+  const QuizResult(
+      {required this.score, required this.correct, required this.total, this.passed = true, this.minScore});
 }
 
 enum TaskStatus { belum, dikumpulkan, dinilai }
