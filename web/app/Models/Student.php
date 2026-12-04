@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Semester;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['user_id', 'nisn', 'paket', 'kelas', 'phone', 'address', 'active',
+#[Fillable(['user_id', 'nisn', 'paket', 'kelas', 'phone', 'address', 'active', 'graduated_at',
     'face_status', 'face_photo_path', 'face_embedding', 'face_consent_at', 'face_reviewed_at', 'face_note'])]
 #[Hidden(['face_embedding'])]
 class Student extends Model
@@ -28,10 +29,25 @@ class Student extends Model
     {
         return [
             'active' => 'boolean',
+            'graduated_at' => 'date',
             'face_embedding' => 'array',
             'face_consent_at' => 'datetime',
             'face_reviewed_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Kelas yang diisi/diubah lewat form dicatat sebagai kelas tahun ajaran berjalan.
+        // Kenaikan kelas (ClassPromotion) menulis riwayatnya sendiri dan menyimpan pakai saveQuietly.
+        static::saved(function (Student $s) {
+            if ($s->wasRecentlyCreated || $s->wasChanged(['paket', 'kelas'])) {
+                $s->classHistories()->updateOrCreate(
+                    ['academic_year' => Semester::current()->year],
+                    ['paket' => $s->paket, 'kelas' => $s->kelas],
+                );
+            }
+        });
     }
 
     public const FACE_STATUSES = [
@@ -85,6 +101,43 @@ class Student extends Model
     public function completedMaterials(): BelongsToMany
     {
         return $this->belongsToMany(LearningMaterial::class, 'material_completions')->withTimestamps();
+    }
+
+    public function classHistories(): HasMany
+    {
+        return $this->hasMany(StudentClassHistory::class);
+    }
+
+    /** Paket & kelas di satu tahun ajaran (dari riwayat), kalau tidak tercatat pakai kelas sekarang. */
+    public function classIn(int $academicYear): array
+    {
+        $h = $this->classHistories->firstWhere('academic_year', $academicYear)
+            ?? $this->classHistories()->where('academic_year', $academicYear)->first();
+
+        return $h ? ['paket' => $h->paket, 'kelas' => $h->kelas] : ['paket' => $this->paket, 'kelas' => $this->kelas];
+    }
+
+    /** Mapel kelas warga belajar ini pada semester tertentu (untuk rapor semester lalu). */
+    public function coursesIn(Semester $semester): Builder
+    {
+        $c = $this->classIn($semester->year);
+
+        return Course::query()->where('paket', $c['paket'])->where('kelas', $c['kelas']);
+    }
+
+    /** Kelas berikutnya dalam paket yang sama; null = kelas terakhir (lulus). */
+    public static function nextKelas(string $paket, string $kelas): ?string
+    {
+        $list = self::KELAS[$paket] ?? [];
+        $i = array_search($kelas, $list, true);
+
+        return $i === false ? null : ($list[$i + 1] ?? null);
+    }
+
+    /** Warga belajar yang tercatat di kelas [$kelas] pada tahun ajaran [$academicYear]. */
+    public function scopeInClassOf(Builder $query, int $academicYear, string $kelas): void
+    {
+        $query->whereHas('classHistories', fn ($q) => $q->where('academic_year', $academicYear)->where('kelas', $kelas));
     }
 
     /** Mapel yang diikuti: sesuai paket & kelas warga belajar. */

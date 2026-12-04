@@ -81,9 +81,9 @@ class ReportCards extends Page
     public function rows(): Collection
     {
         $courses = $this->courses();
-        $byCourse = ReportCard::build($this->semester(), $courses)
+        $students = self::roster($this->semester(), $this->kelas());
+        $byCourse = ReportCard::build($this->semester(), $courses, roster: $students)
             ->mapWithKeys(fn (array $r) => [$r['course']->id => $r['students']->keyBy(fn ($row) => $row['student']->id)]);
-        $students = Student::inGroup(self::paketOf($this->kelas()), $this->kelas())->with('user:id,name')->get()->sortBy('user.name');
         $notes = ReportNote::where('semester', $this->semester()->key())->whereIn('student_id', $students->pluck('id'))
             ->pluck('note', 'student_id');
 
@@ -98,6 +98,12 @@ class ReportCards extends Page
                 'note' => $notes[$st->id] ?? null,
             ];
         });
+    }
+
+    /** Warga belajar yang tercatat di kelas ini pada tahun ajaran semester tersebut (termasuk yang sudah lulus/naik). */
+    public static function roster(Semester $semester, ?string $kelas): Collection
+    {
+        return Student::inClassOf($semester->year, (string) $kelas)->with('user:id,name')->get()->sortBy('user.name')->values();
     }
 
     public static function paketOf(?string $kelas): ?string

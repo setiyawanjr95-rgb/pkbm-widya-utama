@@ -27,23 +27,27 @@ final class ReportCard
      * Nilai per mapel untuk semua warga belajar aktif di kelas mapel itu (atau satu warga belajar).
      *
      * @param  Collection<int, Course>  $courses
+     * @param  Collection<int, Student>|null  $roster  warga belajar yang dihitung untuk semua mapel (default: aktif di kelas mapel)
      * @return Collection<int, array{course: Course, students: Collection<int, array>}>
      */
-    public static function build(Semester $semester, Collection $courses, ?Student $only = null): Collection
+    public static function build(Semester $semester, Collection $courses, ?Student $only = null, ?Collection $roster = null): Collection
     {
+        if ($only) {
+            $roster = collect([$only]);
+        }
         $grades = Grade::whereIn('course_id', $courses->pluck('id'))
             ->whereBetween('created_at', [$semester->start(), $semester->end()])
-            ->when($only, fn ($q) => $q->where('student_id', $only->id))
+            ->when($roster, fn ($q) => $q->whereIn('student_id', $roster->pluck('id')))
             ->get(['student_id', 'course_id', 'category', 'score'])
             ->groupBy(fn (Grade $g) => "{$g->course_id}|{$g->student_id}");
 
-        $students = $only ? null : Student::where('active', true)
+        $students = $roster ? null : Student::where('active', true)
             ->whereIn('paket', $courses->pluck('paket')->unique())->with('user:id,name')->get()
             ->sortBy('user.name')->groupBy(fn (Student $s) => "{$s->paket}|{$s->kelas}");
 
         return $courses->map(fn (Course $course) => [
             'course' => $course,
-            'students' => ($only ? collect([$only]) : $students->get("{$course->paket}|{$course->kelas}", collect()))
+            'students' => ($roster ?? $students->get("{$course->paket}|{$course->kelas}", collect()))
                 ->values()
                 ->map(fn (Student $st) => [
                     'student' => $st,
@@ -98,7 +102,7 @@ final class ReportCard
      */
     public static function forStudent(Semester $semester, Student $student, ?Collection $courses = null): array
     {
-        $courses ??= $student->courses()->orderBy('name')->get();
+        $courses ??= $student->coursesIn($semester)->orderBy('name')->get();
         $rows = self::build($semester, $courses, $student)
             ->map(fn (array $r) => ['course' => $r['course'], ...collect($r['students']->first())->except('student')->all()]);
         $attendance = AttendanceRecap::build($semester, $courses, $student)
