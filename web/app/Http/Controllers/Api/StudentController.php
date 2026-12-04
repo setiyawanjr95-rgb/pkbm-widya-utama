@@ -7,6 +7,7 @@ use App\Models\Announcement;
 use App\Models\Assignment;
 use App\Models\Attendance;
 use App\Models\Course;
+use App\Models\Exam;
 use App\Models\Grade;
 use App\Models\LearningMaterial;
 use App\Models\Schedule;
@@ -482,6 +483,57 @@ class StudentController extends Controller
             ]);
 
         return ['data' => $items];
+    }
+
+    /**
+     * Timeline tenggat: tugas (deadline) dan ujian (tutup) gabung jadi satu, urut waktu.
+     * Termasuk yang lewat 14 hari terakhir supaya yang terlambat tetap kelihatan.
+     * status: selesai, terlambat, akan_datang (ujian belum dibuka), menunggu.
+     */
+    public function timeline(Request $request)
+    {
+        $student = $this->student($request);
+        $now = now();
+        $from = $now->copy()->subDays(14);
+        $courseIds = $student->courses()->select('id');
+        $submitted = $student->submissions()->pluck('assignment_id')->flip();
+
+        $tasks = Assignment::whereIn('course_id', $courseIds)->where('deadline', '>=', $from)
+            ->with('course:id,name')->get()
+            ->map(fn (Assignment $a) => [
+                'type' => 'tugas',
+                'id' => $a->id,
+                'course_id' => $a->course_id,
+                'course_name' => $a->course->name,
+                'title' => $a->title,
+                'starts_at' => null,
+                'due_at' => $a->deadline->toIso8601String(),
+                'status' => match (true) {
+                    $submitted->has($a->id) => 'selesai',
+                    $a->deadline->lt($now) => 'terlambat',
+                    default => 'menunggu',
+                },
+            ]);
+
+        $exams = Exam::where('published', true)->whereIn('course_id', $courseIds)->where('closes_at', '>=', $from)
+            ->with(['course:id,name', 'attempts' => fn ($q) => $q->where('student_id', $student->id)])->get()
+            ->map(fn (Exam $e) => [
+                'type' => 'ujian',
+                'id' => $e->id,
+                'course_id' => $e->course_id,
+                'course_name' => $e->course->name,
+                'title' => $e->title,
+                'starts_at' => $e->opens_at->toIso8601String(),
+                'due_at' => $e->closes_at->toIso8601String(),
+                'status' => match (true) {
+                    $e->attempts->contains(fn ($a) => $a->submitted_at !== null) => 'selesai',
+                    $e->closes_at->lt($now) => 'terlambat',
+                    $e->opens_at->gt($now) => 'akan_datang',
+                    default => 'menunggu',
+                },
+            ]);
+
+        return ['data' => $tasks->concat($exams)->sortBy('due_at')->values()];
     }
 
     public function notifications(Request $request)

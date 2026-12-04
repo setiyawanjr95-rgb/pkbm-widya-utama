@@ -53,6 +53,11 @@ class Course extends Model
         return "{$this->name} ({$this->paket} · {$this->kelas})";
     }
 
+    public function forumTopics(): HasMany
+    {
+        return $this->hasMany(ForumTopic::class);
+    }
+
     public function materials(): HasMany
     {
         return $this->hasMany(LearningMaterial::class)->orderBy('sort')->orderBy('id');

@@ -5,6 +5,7 @@ import '../core/theme.dart';
 import '../data/repository.dart';
 import '../models/models.dart';
 import '../widgets/common.dart';
+import 'forum_screen.dart';
 import 'h5p_screen.dart';
 import 'kuis_screen.dart';
 import 'tugas_screen.dart';
@@ -38,7 +39,17 @@ class _MateriScreenState extends State<MateriScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.course.name)),
+      appBar: AppBar(
+        title: Text(widget.course.name),
+        actions: [
+          IconButton(
+            tooltip: 'Diskusi',
+            icon: const Icon(Icons.forum_rounded),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => ForumTopicsScreen(courseId: widget.course.id, courseName: widget.course.name))),
+          ),
+        ],
+      ),
       body: Loader<List<dynamic>>(
         future: _future,
         builder: (data) {

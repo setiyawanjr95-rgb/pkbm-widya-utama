@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/exam_models.dart';
+import '../models/forum_models.dart';
 import '../models/models.dart';
 import '../models/report_models.dart';
 import 'mock_data.dart';
@@ -47,6 +48,9 @@ abstract class Repository {
   Future<ReportCardData> reportCard({String? semester});
   Future<List<Announcement>> announcements();
   Future<List<AppNotification>> notifications();
+
+  /// Tenggat tugas + ujian, urut waktu (termasuk yang lewat 14 hari terakhir).
+  Future<List<TimelineItem>> timeline();
   Future<void> markNotificationsRead();
   Future<void> submitAssignment(int assignmentId, PlatformFile file);
 
@@ -176,6 +180,18 @@ class MockRepository implements Repository {
   Future<List<Announcement>> announcements() => _delay(MockData.announcements);
   @override
   Future<List<AppNotification>> notifications() => _delay(MockData.notifications);
+  @override
+  Future<List<TimelineItem>> timeline() => _delay([
+        for (final a in MockData.assignments)
+          TimelineItem(
+              type: 'tugas',
+              id: a.id,
+              courseId: a.courseId,
+              courseName: a.courseName,
+              title: a.title,
+              dueAt: a.deadline,
+              status: a.status == TaskStatus.belum ? 'menunggu' : 'selesai'),
+      ]);
   @override
   Future<void> markNotificationsRead() => _delay(null);
   @override
@@ -438,6 +454,9 @@ class ApiRepository implements Repository {
   @override
   Future<List<Announcement>> announcements() =>
       _list('/announcements', Announcement.fromJson);
+  @override
+  Future<List<TimelineItem>> timeline() => _list('/timeline', TimelineItem.fromJson);
+
   @override
   Future<List<AppNotification>> notifications() =>
       _list('/notifications', AppNotification.fromJson);

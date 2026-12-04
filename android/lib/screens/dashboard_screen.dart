@@ -3,12 +3,15 @@ import 'package:flutter/material.dart';
 import '../core/format.dart';
 import '../core/theme.dart';
 import '../data/repository.dart';
+import '../models/forum_models.dart';
 import '../models/models.dart';
 import '../widgets/common.dart';
 import 'jadwal_screen.dart';
+import 'forum_screen.dart';
 import 'kelas_screen.dart';
 import 'materi_screen.dart';
 import 'nilai_screen.dart';
+import 'timeline_screen.dart';
 import 'tugas_screen.dart';
 import 'ujian_screen.dart';
 
@@ -30,12 +33,14 @@ class DashboardScreen extends StatelessWidget {
           repo.courses(),
           repo.assignments(),
           repo.announcements(),
+          repo.timeline(),
         ]),
         builder: (data) {
           final student = data[0] as Student;
           final courses = (data[1] as List<Course>).where((c) => !c.finished).toList();
-          final tasks =
-              (data[2] as List<Assignment>).where((t) => t.status == TaskStatus.belum).toList();
+          final allTasks = data[2] as List<Assignment>;
+          // Tenggat terdekat: tugas & ujian yang belum dikerjakan (yang terlambat ikut, paling atas).
+          final upcoming = (data[4] as List<TimelineItem>).where((t) => !t.done).toList();
           final announcements = data[3] as List<Announcement>;
           final totalMateri = courses.fold<int>(0, (s, c) => s + c.totalMateri);
           final doneMateri = courses.fold<int>(
@@ -117,7 +122,7 @@ class DashboardScreen extends StatelessWidget {
                           'Diskusi',
                           Icons.forum_rounded,
                           AppColors.primary,
-                          () => showSnack(context, 'Fitur diskusi segera hadir'),
+                          () => _push(context, const ForumCoursesScreen()),
                         ),
                       ],
                     ),
@@ -175,59 +180,16 @@ class DashboardScreen extends StatelessWidget {
                     ],
                     const SizedBox(height: 20),
                     SectionHeader(
-                      title: 'Tugas Mendatang',
-                      onSeeAll: () => _push(context, const TugasListScreen()),
+                      title: 'Tenggat Terdekat',
+                      onSeeAll: () => _push(context, const TimelineScreen()),
                     ),
                     const SizedBox(height: 6),
-                    if (tasks.isEmpty)
+                    if (upcoming.isEmpty)
                       const AppCard(
-                        child: Text('Tidak ada tugas yang menunggu 🎉'),
+                        child: Text('Tidak ada tugas atau ujian yang menunggu 🎉'),
                       ),
-                    for (final t in tasks.take(3)) ...[
-                      AppCard(
-                        padding: const EdgeInsets.all(12),
-                        onTap: () => _push(context, TugasDetailScreen(assignment: t)),
-                        child: Row(
-                          children: [
-                            IconBadge(
-                              icon: Icons.assignment_rounded,
-                              color: AppColors.accent,
-                              size: 40,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    t.title,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    'Batas: ${shortDate(t.deadline)}',
-                                    style: const TextStyle(
-                                      color: AppColors.textMuted,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Text(
-                              'Kerjakan',
-                              style: TextStyle(
-                                color: AppColors.accent,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                    for (final t in upcoming.take(3)) ...[
+                      TimelineTile(item: t, onTap: () => openTimelineItem(context, t, allTasks)),
                       const SizedBox(height: 10),
                     ],
                   ],

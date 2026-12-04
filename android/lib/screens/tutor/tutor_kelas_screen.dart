@@ -5,6 +5,7 @@ import '../../core/theme.dart';
 import '../../data/repository.dart';
 import '../../models/tutor_models.dart';
 import '../../widgets/common.dart';
+import '../forum_screen.dart';
 import 'pengumpulan_screen.dart';
 import 'tutor_forms.dart';
 
@@ -136,7 +137,17 @@ class _TutorCourseScreenState extends State<TutorCourseScreen> {
   Widget build(BuildContext context) {
     final c = widget.course;
     return Scaffold(
-      appBar: AppBar(title: Text(c.name)),
+      appBar: AppBar(
+        title: Text(c.name),
+        actions: [
+          IconButton(
+            tooltip: 'Diskusi',
+            icon: const Icon(Icons.forum_rounded),
+            onPressed: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => ForumTopicsScreen(courseId: c.id, courseName: c.name))),
+          ),
+        ],
+      ),
       floatingActionButton: _tab == 2
           ? null
           : FloatingActionButton.extended(

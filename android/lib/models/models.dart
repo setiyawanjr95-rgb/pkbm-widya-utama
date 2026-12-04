@@ -375,6 +375,7 @@ class AppNotification {
           'materi' => Icons.menu_book_rounded,
           'jadwal' => Icons.event_rounded,
           'ujian' => Icons.timer_rounded,
+          'diskusi' => Icons.forum_rounded,
           _ => Icons.campaign_rounded,
         },
         read: j['read'] ?? false,

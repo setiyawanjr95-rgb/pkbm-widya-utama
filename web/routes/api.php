@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AppConfigController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ExamController;
+use App\Http\Controllers\Api\ForumController;
 use App\Http\Controllers\Api\StudentController;
 use App\Http\Controllers\Api\TutorController;
 use Illuminate\Support\Facades\Route;
@@ -38,6 +39,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/attendance-recap', 'attendanceRecap');
         Route::get('/report-card', 'reportCard');
         Route::get('/announcements', 'announcements');
+        Route::get('/timeline', 'timeline');
         Route::get('/notifications', 'notifications');
         Route::post('/notifications/read', 'readNotifications');
     });
@@ -53,6 +55,19 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // Mode tutor (akun tutor/admin)
+    // Forum diskusi per mapel (warga belajar + tutor/admin)
+    Route::controller(ForumController::class)->group(function () {
+        Route::get('/forum/courses', 'forumCourses');
+        Route::get('/courses/{course}/topics', 'index');
+        Route::post('/courses/{course}/topics', 'store')->middleware('throttle:20,1');
+        Route::get('/topics/{topic}', 'show');
+        Route::delete('/topics/{topic}', 'destroy');
+        Route::post('/topics/{topic}/replies', 'reply')->middleware('throttle:30,1');
+        Route::post('/topics/{topic}/moderate', 'moderate');
+        Route::delete('/replies/{reply}', 'destroyReply');
+        Route::post('/replies/{reply}/answer', 'markAnswer');
+    });
+
     Route::prefix('tutor')->controller(TutorController::class)->group(function () {
         Route::get('/me', 'me');
         Route::get('/courses', 'courses');
