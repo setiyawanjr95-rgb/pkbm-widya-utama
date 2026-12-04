@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/exam_models.dart';
 import '../models/models.dart';
 import 'mock_data.dart';
 import 'tutor_api.dart';
@@ -44,6 +45,18 @@ abstract class Repository {
   Future<List<AppNotification>> notifications();
   Future<void> markNotificationsRead();
   Future<void> submitAssignment(int assignmentId, PlatformFile file);
+
+  /// Ujian berwaktu (CBT). Waktu & nilai dihitung server.
+  Future<List<ExamInfo>> exams();
+
+  /// Mulai ujian (atau lanjutkan yang sedang berjalan). [selfie] wajib kalau ujian minta verifikasi wajah.
+  Future<ExamSession> startExam(int examId, {PlatformFile? selfie});
+  Future<ExamSession> examAttempt(int attemptId);
+
+  /// Simpan jawaban: id soal -> index pilihan / 'true'|'false' / teks.
+  Future<void> saveExamAnswers(int attemptId, Map<int, String> answers);
+  Future<ExamResult> submitExam(int attemptId, Map<int, String> answers);
+  Future<ExamReview> examReview(int attemptId);
 }
 
 class AppConfig {
@@ -152,6 +165,45 @@ class MockRepository implements Repository {
   @override
   Future<void> submitAssignment(int assignmentId, PlatformFile file) =>
       Future.delayed(const Duration(seconds: 1));
+
+  static const _mockExam = ExamSession(
+    attemptId: 1,
+    title: 'Ujian Tengah Semester',
+    courseName: 'Matematika',
+    remainingSeconds: 1800,
+    questions: [
+      ExamQuestionItem(id: 1, type: 'pg', question: '2 + 3 = ?', points: 1, options: [
+        ExamOption('0', '4'), ExamOption('1', '5'), ExamOption('2', '6'),
+      ]),
+      ExamQuestionItem(id: 2, type: 'bs', question: 'Matahari terbit di timur.', points: 1, options: [
+        ExamOption('true', 'Benar'), ExamOption('false', 'Salah'),
+      ]),
+      ExamQuestionItem(id: 3, type: 'isian', question: 'Ibu kota Indonesia adalah ...', points: 1, options: []),
+      ExamQuestionItem(id: 4, type: 'esai', question: 'Jelaskan manfaat belajar.', points: 2, options: []),
+    ],
+  );
+
+  @override
+  Future<List<ExamInfo>> exams() => _delay([
+        ExamInfo(
+            id: 1, courseName: 'Matematika', title: 'Ujian Tengah Semester', description: '',
+            opensAt: DateTime.now().subtract(const Duration(hours: 1)),
+            closesAt: DateTime.now().add(const Duration(hours: 3)),
+            durationMinutes: 30, questionCount: 4, maxAttempts: 1, attemptsUsed: 0,
+            requireFace: false, status: 'dibuka', canStart: true),
+      ]);
+  @override
+  Future<ExamSession> startExam(int examId, {PlatformFile? selfie}) => _delay(_mockExam);
+  @override
+  Future<ExamSession> examAttempt(int attemptId) => _delay(_mockExam);
+  @override
+  Future<void> saveExamAnswers(int attemptId, Map<int, String> answers) => _delay(null);
+  @override
+  Future<ExamResult> submitExam(int attemptId, Map<int, String> answers) =>
+      _delay(const ExamResult(attemptId: 1, title: 'Ujian Tengah Semester', waitingGrading: true));
+  @override
+  Future<ExamReview> examReview(int attemptId) => _delay(const ExamReview(
+      result: ExamResult(attemptId: 1, title: 'Ujian Tengah Semester', score: 80), items: []));
 }
 
 /// Client REST untuk backend Laravel (Sanctum token, response dibungkus "data").
@@ -381,4 +433,31 @@ class ApiRepository implements Repository {
     }
     if (res.statusCode >= 400) await _fail(res, 'Gagal mengirim tugas');
   }
+
+  Map<String, String> _answerFields(Map<int, String> answers) =>
+      {for (final e in answers.entries) 'answers[${e.key}]': e.value};
+
+  @override
+  Future<List<ExamInfo>> exams() => _list('/exams', ExamInfo.fromJson);
+
+  @override
+  Future<ExamSession> startExam(int examId, {PlatformFile? selfie}) async => ExamSession.fromJson(
+      await upload('/exams/$examId/start', const {},
+          files: {if (selfie != null) 'selfie': selfie}, fallback: 'Gagal memulai ujian'));
+
+  @override
+  Future<ExamSession> examAttempt(int attemptId) async =>
+      ExamSession.fromJson(await _get('/exam-attempts/$attemptId'));
+
+  @override
+  Future<void> saveExamAnswers(int attemptId, Map<int, String> answers) =>
+      _post('/exam-attempts/$attemptId/answers', _answerFields(answers));
+
+  @override
+  Future<ExamResult> submitExam(int attemptId, Map<int, String> answers) async =>
+      ExamResult.fromJson(await _post('/exam-attempts/$attemptId/submit', _answerFields(answers)));
+
+  @override
+  Future<ExamReview> examReview(int attemptId) async =>
+      ExamReview.fromJson(await _get('/exam-attempts/$attemptId/review'));
 }

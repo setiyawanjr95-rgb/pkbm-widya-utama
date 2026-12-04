@@ -402,7 +402,7 @@ class StudentController extends Controller
             abort_unless($s->isCheckInOpen(), 422, $s->hasEnded()
                 ? 'Jadwal sudah selesai, absen hadir ditutup.'
                 : 'Absen hadir dibuka '.Schedule::CHECK_IN_EARLY_MINUTES.' menit sebelum jadwal mulai.');
-            $score = $this->verifyFace($request, $student, $faces);
+            $score = $faces->verifyStudent($student, $request->file('selfie'), 'absen hadir', 'Sementara minta tutor mengisi absen kamu.');
         } else {
             abort_if($s->hasEnded(), 422, 'Jadwal sudah selesai. Hubungi admin untuk koreksi absen.');
         }
@@ -420,23 +420,6 @@ class StudentController extends Controller
         ]);
 
         return response()->json(['data' => self::presentSchedule($s, $att, now())], 201);
-    }
-
-    /** Absen hadir wajib selfie yang cocok dengan wajah acuan yang sudah disetujui admin. */
-    private function verifyFace(Request $request, Student $student, FaceVerifier $faces): float
-    {
-        abort_unless($student->face_status === 'approved' && $student->face_embedding, 422, match ($student->face_status) {
-            'pending' => 'Data wajah kamu masih menunggu persetujuan admin. Sementara minta tutor mengisi absen kamu.',
-            'rejected' => 'Data wajah kamu ditolak admin. Daftarkan ulang di Profil > Verifikasi Wajah.',
-            default => 'Daftarkan wajah dulu di Profil > Verifikasi Wajah sebelum absen hadir.',
-        });
-        abort_unless($request->hasFile('selfie'), 422, 'Ambil selfie dulu untuk absen hadir.');
-
-        $score = FaceVerifier::similarity($faces->embed($request->file('selfie')), $student->face_embedding);
-        abort_unless(FaceVerifier::matches($score), 422,
-            'Wajah tidak cocok dengan data wajah kamu. Coba lagi di tempat yang terang, wajah menghadap kamera tanpa masker/kacamata hitam.');
-
-        return round($score, 3);
     }
 
     public function announcements(Request $request)

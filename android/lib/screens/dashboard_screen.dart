@@ -10,6 +10,7 @@ import 'kelas_screen.dart';
 import 'materi_screen.dart';
 import 'nilai_screen.dart';
 import 'tugas_screen.dart';
+import 'ujian_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   final ValueChanged<int> onOpenTab;
@@ -107,10 +108,10 @@ class DashboardScreen extends StatelessWidget {
                           ),
                         ),
                         _MenuItem(
-                          'Notifikasi',
-                          Icons.notifications_rounded,
+                          'Ujian',
+                          Icons.timer_rounded,
                           AppColors.purple,
-                          () => onOpenTab(2),
+                          () => _push(context, const UjianListScreen()),
                         ),
                         _MenuItem(
                           'Diskusi',

@@ -23,7 +23,7 @@ class _NilaiScreenState extends State<NilaiScreen> {
       body: Loader<List<Grade>>(
         future: _future,
         builder: (all) {
-          const cats = [null, 'Tugas', 'Kuis'];
+          const cats = [null, 'Tugas', 'Kuis', 'Ujian'];
           final list = all.where((g) => cats[_tab] == null || g.category == cats[_tab]).toList();
           final avg = list.isEmpty
               ? 0
@@ -32,7 +32,7 @@ class _NilaiScreenState extends State<NilaiScreen> {
             padding: const EdgeInsets.all(16),
             children: [
               SegmentTabs(
-                tabs: const ['Semua', 'Tugas', 'Kuis'],
+                tabs: const ['Semua', 'Tugas', 'Kuis', 'Ujian'],
                 index: _tab,
                 onChanged: (i) => setState(() => _tab = i),
               ),

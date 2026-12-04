@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AppConfigController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\ExamController;
 use App\Http\Controllers\Api\StudentController;
 use App\Http\Controllers\Api\TutorController;
 use Illuminate\Support\Facades\Route;
@@ -38,6 +39,16 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/announcements', 'announcements');
         Route::get('/notifications', 'notifications');
         Route::post('/notifications/read', 'readNotifications');
+    });
+
+    // Ujian berwaktu (CBT) warga belajar
+    Route::controller(ExamController::class)->group(function () {
+        Route::get('/exams', 'index');
+        Route::post('/exams/{exam}/start', 'start')->middleware('throttle:20,1');
+        Route::get('/exam-attempts/{attempt}', 'show');
+        Route::post('/exam-attempts/{attempt}/answers', 'save')->middleware('throttle:120,1');
+        Route::post('/exam-attempts/{attempt}/submit', 'submit');
+        Route::get('/exam-attempts/{attempt}/review', 'review');
     });
 
     // Mode tutor (akun tutor/admin)
